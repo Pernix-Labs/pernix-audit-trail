@@ -4,8 +4,6 @@ using System.Text;
 
 namespace Pernix.AuditTrail.PostgreSql;
 
-// Payload v1, 33 bytes big-endian: version, kind, direction, created_at µs since Unix epoch, id, query hash (8),
-// checksum (first 6 bytes of SHA-256 over bytes 0..26). 33 bytes give 44 base64url chars with no padding or slack bits.
 internal static class AuditCursor
 {
     private const byte Version = 1;
@@ -130,7 +128,6 @@ internal static class AuditCursor
         return writer.Finish(window);
     }
 
-    // sortedScopes is the sorted distinct array from FilterText.Scopes.
     public static ulong QueryHash(string table, string[] sortedScopes, bool includeUnscoped, AuditTimeWindow window)
     {
         var size = Size(table) + sizeof(int) + 1;
@@ -156,7 +153,6 @@ internal static class AuditCursor
 
     private ref struct FieldWriter
     {
-        // Kind byte plus window From and To ticks, added to every encoding.
         private const int FixedSize = 1 + (2 * sizeof(long));
 
         private readonly Span<byte> buffer;
