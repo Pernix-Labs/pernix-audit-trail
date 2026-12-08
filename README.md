@@ -8,7 +8,7 @@ Audit Trail is an intent-level, append-only history of aggregates for .NET and P
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-8.0-purple.svg)](https://dotnet.microsoft.com/)
 
-> **Status:** scaffold. The packages build but have no implementation and are not released yet.
+> **Status:** in development. `Pernix.AuditTrail` (contracts, diff engine) is implemented. `Pernix.AuditTrail.PostgreSql` and `Pernix.AuditTrail.EntityFrameworkCore` build but have no implementation. No package is released yet.
 
 ## Packages
 
