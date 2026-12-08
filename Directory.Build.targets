@@ -1,0 +1,10 @@
+<Project>
+  <!-- Package graph guard input: flows to the test output through the project reference. -->
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <None Include="$(ProjectAssetsFile)"
+          Link="$(AssemblyName).assets.json"
+          CopyToOutputDirectory="PreserveNewest"
+          Visible="false"
+          Pack="false" />
+  </ItemGroup>
+</Project>

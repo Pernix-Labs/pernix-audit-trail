@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Pernix.AuditTrail.Benchmarks/Pernix.AuditTrail.Benchmarks.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Pernix.AuditTrail.EntityFrameworkCore/Pernix.AuditTrail.EntityFrameworkCore.csproj" />
+    <Project Path="src/Pernix.AuditTrail.PostgreSql/Pernix.AuditTrail.PostgreSql.csproj" />
+    <Project Path="src/Pernix.AuditTrail/Pernix.AuditTrail.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests/Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests.csproj" />
+    <Project Path="tests/Pernix.AuditTrail.PostgreSql.Integration.Tests/Pernix.AuditTrail.PostgreSql.Integration.Tests.csproj" />
+    <Project Path="tests/Pernix.AuditTrail.Unit.Tests/Pernix.AuditTrail.Unit.Tests.csproj" />
+  </Folder>
+</Solution>

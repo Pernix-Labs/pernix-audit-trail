@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Pernix.AuditTrail.Benchmarks</RootNamespace>
+    <!-- In no release unit, so CI never builds or runs it. -->
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pernix.AuditTrail.PostgreSql\Pernix.AuditTrail.PostgreSql.csproj" />
+  </ItemGroup>
+
+</Project>

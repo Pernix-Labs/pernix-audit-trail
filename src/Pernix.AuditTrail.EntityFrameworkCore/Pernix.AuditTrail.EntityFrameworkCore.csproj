@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>Pernix.AuditTrail.EntityFrameworkCore</PackageId>
+    <Description>Entity Framework Core add-on for the Pernix Audit Trail: queues audit entries on a DbContext and writes them at commit of the context's transaction.</Description>
+    <!-- Pinning would pack CPM test-project versions as nuspec dependencies. -->
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Floor, not the CPM version. EF Relational 8.0.10 is the lowest audit-clean 8.0.x (GHSA-qj66-m88j-hmgj below it). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" VersionOverride="8.0.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pernix.AuditTrail\Pernix.AuditTrail.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests" />
+  </ItemGroup>
+
+</Project>

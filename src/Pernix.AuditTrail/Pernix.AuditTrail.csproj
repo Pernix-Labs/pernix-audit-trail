@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>Pernix.AuditTrail</PackageId>
+    <Description>Engine-neutral contracts and structural diff engine for the Pernix Audit Trail: append-only, intent-level history of aggregates.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pernix.AuditTrail.Unit.Tests" />
+  </ItemGroup>
+
+</Project>

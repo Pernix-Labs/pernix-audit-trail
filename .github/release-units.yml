@@ -1,0 +1,8 @@
+# Release units for pernix-ci (https://github.com/Pernix-Labs/pernix-ci, ADR 0007).
+# Tag <unit>/vX.Y.Z[-pre] releases one unit. Version comes from the tag only.
+units:
+  - name: audittrail
+    packages:
+      - src/Pernix.AuditTrail/Pernix.AuditTrail.csproj
+      - src/Pernix.AuditTrail.PostgreSql/Pernix.AuditTrail.PostgreSql.csproj
+      - src/Pernix.AuditTrail.EntityFrameworkCore/Pernix.AuditTrail.EntityFrameworkCore.csproj

@@ -1,0 +1,24 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- Packages target net8.0 on purpose (consumer floor). The EOL warning would fail the build under TreatWarningsAsErrors. -->
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>high</NuGetAuditLevel>
+    <IsPackable>false</IsPackable>
+
+    <!-- Package metadata. Inert unless a project sets IsPackable. -->
+    <Authors>Pernix</Authors>
+    <Company>Pernix</Company>
+    <Product>AuditTrail</Product>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Pernix-Labs/pernix-audit-trail</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Pernix-Labs/pernix-audit-trail</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>audit;audit-trail;audit-log;postgresql;entity-framework-core</PackageTags>
+  </PropertyGroup>
+</Project>
