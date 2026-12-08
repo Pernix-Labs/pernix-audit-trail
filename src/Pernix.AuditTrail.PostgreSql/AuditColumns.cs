@@ -1,8 +1,9 @@
 namespace Pernix.AuditTrail.PostgreSql;
 
-// Column names in Req 4 AC1 order. The writer builds its INSERT from these.
+// Column names, Req 4 AC1 order after Id. The writer builds its INSERT from all but Id.
 internal static class AuditColumns
 {
+    public const string Id = "id";
     public const string SubjectType = "subject_type";
     public const string SubjectId = "subject_id";
     public const string Action = "action";
