@@ -86,7 +86,7 @@ public sealed class PrefixReadTests(PostgreSqlFixture postgres)
             (ThisMonth.AddMinutes(4), Entry("t", "tenant;", "semicolon-last")),
             (ThisMonth.AddMinutes(5), Entry("t", "tenant9", "nine")),
             (ThisMonth.AddMinutes(6), Entry("t", "tenant9:1", "nine-child")),
-            (ThisMonth.AddMinutes(7), Entry("t", "tenant:￿", "colon-max-bmp")),
+            (ThisMonth.AddMinutes(7), Entry("t", "tenant:\uFFFF", "colon-max-bmp")),
         ]);
 
         var records = await ReadAsync(db, "t", "tenant", ':', direction, pageSize: 2);
