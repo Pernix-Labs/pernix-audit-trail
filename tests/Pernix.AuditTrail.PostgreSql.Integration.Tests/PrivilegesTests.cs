@@ -110,7 +110,7 @@ public sealed class PrivilegesTests(PostgreSqlFixture postgres)
         ScalarAsync<long>(connection, $"SELECT count(*) FROM {db.Table}");
 
     private static Task<long> TriggerCountAsync(AuditDatabase db, NpgsqlConnection connection) =>
-        ScalarAsync<long>(connection, $"SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE c.relnamespace = '{db.Schema}'::regnamespace AND NOT t.tgisinternal");
+        ScalarAsync<long>(connection, $"SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE c.relnamespace = '{db.Schema}'::regnamespace AND NOT t.tgisinternal AND t.tgname <> '{db.Prefix}_reserve_record'");
 
     private static Task<DateTime> CurrentUtcMonthAsync(NpgsqlConnection connection) =>
         ScalarAsync<DateTime>(connection, "SELECT date_trunc('month', now() AT TIME ZONE 'UTC')");

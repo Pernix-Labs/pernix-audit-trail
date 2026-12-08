@@ -33,7 +33,8 @@ public static class AuditTrailSchema
     /// <summary>
     /// Returns the mandatory scripts <c>V001</c> to <c>V</c><see cref="Version"/> in version order, rendered for
     /// <paramref name="table"/> and <paramref name="namePrefix"/>: the <c>id</c> sequence, the table partitioned by month on
-    /// <c>created_at</c>, the read indexes, the partition helper and the headroom function. Returns a new list on every call.
+    /// <c>created_at</c>, the read indexes, the partition helper, the headroom function, the redaction function and the
+    /// redaction record insert guard. Returns a new list on every call.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -51,6 +52,28 @@ public static class AuditTrailSchema
     /// <c>&lt;prefix&gt;_partition_headroom()</c> is read-only. Alert when it drops below the months you keep ahead: a missing
     /// partition fails every insert for that month (see <see cref="AuditTrailSchema"/>). It counts at most 1200 months and
     /// returns 1200 when coverage goes further, for example a partition bounded <c>TO ('infinity')</c>.
+    /// </para>
+    /// <para>
+    /// <c>V003</c> creates <c>&lt;prefix&gt;_redact(…)</c>, <c>SECURITY DEFINER</c> with <c>EXECUTE</c> revoked from
+    /// <c>PUBLIC</c>, the one sanctioned mutation of audit rows. Grant it with <see cref="RedactionPrivilegesScript"/>,
+    /// which documents the signature and path syntax. It replaces matched values in <c>before</c> and <c>after</c> of every
+    /// row of one subject and returns the number of rows changed.
+    /// </para>
+    /// <para>
+    /// Marker: each matched present non-null value becomes the JSON object <c>{"$redacted": n}</c>. <c>n</c> is an integer
+    /// from 1, numbered per path as given (wildcards included) over the subject's rows in <c>(created_at, id)</c> order,
+    /// <c>before</c> before <c>after</c>: the first distinct value gets 1, the next 2, and equal values (<c>jsonb</c>
+    /// equality, so <c>1</c> and <c>1.0</c> are equal) share <c>n</c>. The marker carries nothing else from the value, so
+    /// the field-level diff of each row keeps its changed paths, absent stays absent and JSON <c>null</c> stays
+    /// <c>null</c>. Equality of redacted values under one path stays visible within one subject. A literal
+    /// <c>{"$redacted": n}</c> in data is indistinguishable from a marker and is accepted on write.
+    /// </para>
+    /// <para>
+    /// Reserved record shape: <c>before</c> SQL NULL and <c>after</c> a JSON object with a top-level <c>"$redaction"</c>
+    /// member. Each call of <c>&lt;prefix&gt;_redact</c> inserts one such record row. Record rows are never redacted or
+    /// cleared. <c>V003</c> also creates the <c>BEFORE INSERT</c> row trigger <c>&lt;prefix&gt;_reserve_record</c>, cloned to
+    /// every partition, which rejects any insert of that shape with SQLSTATE <c>42501</c> unless the current role owns
+    /// <c>&lt;prefix&gt;_redact</c>. The writer rejects it before sending with <see cref="AuditReservedRecordException"/>.
     /// </para>
     /// </remarks>
     /// <param name="table">The audit table, as given to the writer.</param>
@@ -90,6 +113,18 @@ public static class AuditTrailSchema
     /// <para>
     /// Not tamper-evident: the table owner can drop or disable the triggers and a superuser can set
     /// <c>session_replication_role</c>.
+    /// </para>
+    /// <para>
+    /// <c>V002</c> replaces <c>&lt;prefix&gt;_reject_change()</c> in place (<c>CREATE OR REPLACE</c>, same name and
+    /// signature, no trigger dropped or disabled) so it admits one UPDATE only: one made inside <c>&lt;prefix&gt;_redact</c>
+    /// (transaction-local setting raised by the function and the current role owning the function) that changes only
+    /// <c>before</c>, <c>after</c>, <c>description</c> and <c>comment</c>, on a row that is not a redaction record and does
+    /// not become one. Every other UPDATE, and every DELETE and TRUNCATE, stays rejected with SQLSTATE <c>23001</c>.
+    /// </para>
+    /// <para>
+    /// Order: apply immutability <c>V002</c> after mandatory <c>V003</c> from <see cref="Scripts"/> and after immutability
+    /// <c>V001</c>. Applied earlier, it fails at apply time with SQLSTATE <c>55000</c>. With <c>V001</c> only,
+    /// <c>&lt;prefix&gt;_redact</c> fails with SQLSTATE <c>23001</c> and changes nothing.
     /// </para>
     /// </remarks>
     /// <param name="table">The audit table, as given to <see cref="Scripts"/>.</param>

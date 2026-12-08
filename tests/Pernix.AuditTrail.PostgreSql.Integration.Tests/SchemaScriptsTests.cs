@@ -10,29 +10,48 @@ public sealed partial class SchemaScriptsTests
     private static readonly AuditTable Table = AuditTable.Parse("audit_trail");
 
     [Fact]
-    public void Version_is_2_and_immutability_version_is_1()
+    public void Version_is_3_and_immutability_version_is_2()
     {
-        Assert.Equal(2, AuditTrailSchema.Version);
-        Assert.Equal(1, AuditTrailSchema.ImmutabilityVersion);
+        Assert.Equal(3, AuditTrailSchema.Version);
+        Assert.Equal(2, AuditTrailSchema.ImmutabilityVersion);
     }
 
     [Fact]
-    public void Scripts_returns_v001_and_v002_in_order()
+    public void Scripts_returns_v001_to_v003_in_order()
     {
         var scripts = AuditTrailSchema.Scripts(Table);
 
-        Assert.Equal(["V001__create_audit_trail", "V002__partition_functions"], scripts.Select(s => s.Name));
-        Assert.Equal([1, 2], scripts.Select(s => s.Version));
+        Assert.Equal(
+            ["V001__create_audit_trail", "V002__partition_functions", "V003__redaction_function"], scripts.Select(s => s.Name));
+        Assert.Equal([1, 2, 3], scripts.Select(s => s.Version));
         Assert.Equal(AuditTrailSchema.Version, scripts[^1].Version);
     }
 
     [Fact]
-    public void Immutability_scripts_return_v001_only()
+    public void Immutability_scripts_return_v001_and_v002_in_order()
     {
         var scripts = AuditTrailSchema.ImmutabilityScripts(Table);
 
-        Assert.Equal(["V001__reject_changes"], scripts.Select(s => s.Name));
+        Assert.Equal(["V001__reject_changes", "V002__admit_redaction"], scripts.Select(s => s.Name));
+        Assert.Equal([1, 2], scripts.Select(s => s.Version));
         Assert.Equal(AuditTrailSchema.ImmutabilityVersion, scripts[^1].Version);
+    }
+
+    // V003 resolves schema and table at apply time through these placeholders. The render must not touch them.
+    [Fact]
+    public void Apply_time_placeholders_survive_render()
+    {
+        var table = AuditTable.Parse("s.t");
+        var v003 = AuditTrailSchema.Scripts(table, "p")[2].Sql;
+        var v002 = AuditTrailSchema.ImmutabilityScripts(table, "p")[1].Sql;
+
+        Assert.Contains("CREATE FUNCTION @nsp@.p_redact(", v003, StringComparison.Ordinal);
+        Assert.Contains("FROM @nsp@.@rel@ t", v003, StringComparison.Ordinal);
+        Assert.Contains("BEFORE INSERT ON @nsp@.@rel@ FOR EACH ROW", v003, StringComparison.Ordinal);
+        Assert.Contains("'s.t'::regclass", v003, StringComparison.Ordinal);
+        Assert.Contains("'pernix_audit.p_redact'", v003, StringComparison.Ordinal);
+        Assert.Contains("CREATE OR REPLACE FUNCTION @fnnsp@.@fnname@()", v002, StringComparison.Ordinal);
+        Assert.Contains("'pernix_audit.p_redact'", v002, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -51,7 +70,7 @@ public sealed partial class SchemaScriptsTests
     {
         var names = Resources("Mandatory").Concat(Resources("Immutability")).Select(r => r.FileName).ToArray();
 
-        Assert.Equal(3, names.Length);
+        Assert.Equal(5, names.Length);
         Assert.All(names, name => Assert.Matches(ScriptFileRegex(), name));
         Assert.Equal(["grant_app_role.sql"], Resources("Privileges").Select(r => r.FileName));
         Assert.Equal(["grant_redaction_roles.sql"], Resources("RedactionPrivileges").Select(r => r.FileName));
