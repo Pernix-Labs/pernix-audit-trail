@@ -108,3 +108,5 @@ run: run_2a7808d72bf1
 - 2026-12-08T22:56:38Z closeout — closeout worker d6ee24c (2 stale refs); README change pending ask msg_824c401c3811
 - 2026-12-08T22:56:56Z gate — README status line approved (foreman) incl. core wording; rebase on origin/main first (P5 merged #6), keep its EF wording
 - 2026-12-08T22:58:33Z note — independent review: no defects; nits -> rework (escape raw Unicode literals, move AbsentJson to fields (it is the SQL NULL fix, keep), scope-set NULL-branch tie paging test, BySubject NUL in subject type test); skipped: Build array alloc, guard order, hash case, forged cursor, MARS
+- 2026-12-08T22:58:58Z note — rebased on origin/main (P5 #6); review-fix + README worker task_839be651a82e ctx_923e3a9bf39b
+- 2026-12-08T23:02:28Z note — review fixes ca03a26, README 7ed9a87, escape d543c08; all suites green (unit 333, pg 609, ef 117)
