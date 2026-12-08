@@ -1,8 +1,8 @@
 ---
 status: approved
 createdAt: 2026-12-08T19:08:04Z
-updatedAt: 2026-12-08T19:09:59Z
-approvedAt: 2026-12-08T19:09:59Z
+updatedAt: 2026-12-08T20:04:03Z
+approvedAt: 2026-12-08T20:04:35Z
 completedAt: null
 ---
 
@@ -116,17 +116,18 @@ Common rules for every task (each block repeats the ones it needs):
 
 - [ ] 8 Diff walker and AuditDiff
   - Deps: 2, 4, 5, 6, 7
-  - Files: src/Pernix.AuditTrail/AuditDiff.cs, src/Pernix.AuditTrail/Diff/DiffWalker.cs, src/Pernix.AuditTrail/Diff/IChangeSink.cs, src/Pernix.AuditTrail/Diff/ChangeCollector.cs, src/Pernix.AuditTrail/Diff/FirstDifference.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditDiffObjectTests.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditDiffScalarTests.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditDiffArrayTests.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditDiffKeyedTests.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditDiffAbsentTests.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditSameStateTests.cs
+  - Files: src/Pernix.AuditTrail/AuditDiff.cs, src/Pernix.AuditTrail/Diff/DiffWalker.cs, src/Pernix.AuditTrail/Diff/IChangeSink.cs, src/Pernix.AuditTrail/Diff/ChangeCollector.cs, src/Pernix.AuditTrail/Diff/FirstDifference.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditDiffObjectTests.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditDiffScalarTests.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditDiffArrayTests.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditDiffKeyedTests.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditDiffAbsentTests.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditSameStateTests.cs, src/Pernix.AuditTrail/Diff/Utf8JsonValidator.cs, tests/Pernix.AuditTrail.Unit.Tests/AuditSnapshotTests.cs
   - Isolation: worktree
   - Verify: standard
-  - Purpose: Req 4 + Req 6 engine; design.md "AuditDiff", "DiffWalker<TSink>", "ChangeCollector / FirstDifference", Accepted decisions D2–D4.
+  - Purpose: Req 4 + Req 6 engine; design.md "AuditDiff", "DiffWalker<TSink>", "ChangeCollector / FirstDifference", Accepted decisions D2–D4, D9.
   - Steps:
     - `public static class AuditDiff`: `Compare(AuditSnapshot?, AuditSnapshot?, AuditDiffOptions? = null)`, `CompareUtf8(ReadOnlyMemory<byte>?, ReadOnlyMemory<byte>?, AuditDiffOptions? = null)` → `IReadOnlyList<AuditChange>`; `AreSame` / `AreSameUtf8` → bool. null options = `AuditDiffOptions.None`. XML doc: ordinal change order rationale (jsonb), slice lifetime.
     - Flow: both absent → `Array.Empty` / true; one absent → validate present side (`Utf8JsonValidator`, param `before`/`after`) then single Added/Removed at `""` with whole document / false; byte-identical → empty / true, no parse; else build two `JsonIndex`, run walker, dispose.
     - `ref struct DiffWalker<TSink> where TSink : struct, IChangeSink`; sink returns false to stop. Rules: kind differ (true/false = one boolean kind) → Changed, no recurse; null/boolean by token; string raw `SequenceEqual` when neither escaped else unescape both into pooled buffers and compare ordinal; number `JsonNumber.Equals`; object merge-walk sorted members, last of duplicate run wins, Added/Removed/recurse; array: match path vs `KeyPattern`s — no match → deep-equal (same rules) → at most one Changed; match → keyed walk.
     - Keyed walk: element must be object with key member (last wins) of string or number; token = unescaped string or `JsonNumber` canonical text; sort by token ordinal; any irregular element or adjacent equal tokens (incl. `"1"` vs `1`) → whole-value fallback, no throw; else merge: Added / Removed at `…/<token>`, matched → push keyed segment and recurse.
+    - `Utf8JsonValidator` (D9): during the existing `Utf8JsonReader` pass, for string values and member names with `ValueIsEscaped`, detect escaped lone UTF-16 surrogates (high not followed by low escape, lone low) → `ArgumentException("Snapshot contains an escaped lone surrogate at byte {TokenStartIndex}.", paramName)`, no inner exception, message excludes input. No allocation for unescaped tokens. Applies to `FromUtf8`, `CompareUtf8` / `AreSameUtf8`, and absent-side validation.
     - Path stack fixed 64 entries; recursion ≤ 64. `ChangeCollector`: pooled array, exact-size `AuditChange[]` at end. `FirstDifference`: flag, stop, builds no path string.
-  - Acceptance: one test per Req 4 AC1–AC19 (incl. AC8a/AC8b) and Req 6 AC1–AC4; `AreSame == (Compare.Count == 0)` over a fixed corpus of ≥ 20 pairs with and without options; deterministic order test (Compare twice, member-reordered inputs same sequence); `CompareUtf8` malformed → ArgumentException param `before`/`after` with byte offset.
+  - Acceptance: one test per Req 4 AC1–AC19 (incl. AC8a/AC8b) and Req 6 AC1–AC4; `AreSame == (Compare.Count == 0)` over a fixed corpus of ≥ 20 pairs with and without options; deterministic order test (Compare twice, member-reordered inputs same sequence); `CompareUtf8` malformed → ArgumentException param `before`/`after` with byte offset; D9: `FromUtf8` rejects lone high, lone low, high + non-low escape, each in member name and in string value, with correct byte offset and message excluding input; escaped pair `"\ud83d\ude00"` accepted; `CompareUtf8` rejects the same cases with param `before` / `after`.
 
 - [ ] 9 Allocation tests
   - Deps: 8

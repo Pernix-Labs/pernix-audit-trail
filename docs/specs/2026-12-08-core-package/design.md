@@ -1,8 +1,8 @@
 ---
 status: approved
 createdAt: 2026-12-08T19:03:00Z
-updatedAt: 2026-12-08T19:07:29Z
-approvedAt: 2026-12-08T19:07:29Z
+updatedAt: 2026-12-08T20:04:03Z
+approvedAt: 2026-12-08T20:04:35Z
 ---
 
 # Design: Core package Pernix.AuditTrail (contracts, diff engine)
@@ -92,7 +92,8 @@ One walker, two sinks: `ChangeCollector` (diff) and `FirstDifference` (same-stat
 - **Validation (`FromUtf8`, Req 2 AC3/3a/3b, Q6):**
   1. `Utf8.IsValid(span)` (`net8.0` API; if implementation finds it absent, use `UTF8Encoding(throwOnInvalidBytes: true).GetCharCount` on failure-free path); fail → `ArgumentException("Snapshot is not valid UTF-8 at byte {n}.", "utf8Json")` (offset via `Utf8.ToUtf16` status scan only on failure path).
   2. `Utf8JsonReader(span, new JsonReaderOptions { MaxDepth = 64 })` read to end. `isFinalBlock: true` rejects empty input and trailing values. Catch `JsonException` → `ArgumentException("Snapshot is not well-formed JSON at byte {reader.TokenStartIndex}.", "utf8Json")`, no inner exception (its message can quote input chars; `StrictUtf8` precedent).
-  3. No `jsonb` rules (`\u0000` accepted).
+  3. Same reader pass: string value or member name containing an escaped lone UTF-16 surrogate (`"\ud800"`, `"\udc00"`, high escape not followed by low escape) → `ArgumentException("Snapshot contains an escaped lone surrogate at byte {n}.", "utf8Json")`, no inner exception, message excludes input (D9). Checked only for tokens with `ValueIsEscaped`; unescaped tokens add no allocation. Escaped pair (`"\ud83d\ude00"`) accepted.
+  4. No `jsonb` rules (`\u0000` accepted).
 - **Dependencies:** BCL only.
 
 ### AuditEntry
@@ -253,8 +254,8 @@ src/Pernix.AuditTrail/
 All are caller faults (Principle 5): `ArgumentException` family, message names parameter + index/offset, never value (Principle 6), no inner exception that could carry input.
 
 1. **Entry field invalid:** `ArgumentNullException` / `ArgumentException` / `ArgumentOutOfRangeException` with param name. Caller fixes input.
-2. **Snapshot bytes malformed or not UTF-8:** `ArgumentException("… at byte {n}.", "utf8Json")` at creation.
-3. **Diff input malformed / deeper than 64:** `ArgumentException("… at byte {n}.", "before"|"after")`. On read path this means stored data not produced by this library: surfaces to caller, no partial result.
+2. **Snapshot bytes malformed, not UTF-8, or escaped lone surrogate (D9):** `ArgumentException("… at byte {n}.", "utf8Json")` at creation.
+3. **Diff input malformed / deeper than 64 / escaped lone surrogate (D9):** `ArgumentException("… at byte {n}.", "before"|"after")`. On read path this means stored data not produced by this library: surfaces to caller, no partial result.
 4. **Options registration invalid:** `ArgumentException` at `Build()`, param `arrayPath`/`keyMember`, registration index.
 5. **Keyed array irregular:** not an error; whole-value fallback (Req 4 AC9, NFR Reliability).
 
@@ -296,6 +297,7 @@ Foreman rulings, 2026-12-08. Accepted as written above.
 - **D6.** Wildcard pattern requires its parent array pattern registered; else `Build()` throws.
 - **D7.** Writer verb `Append` (`AppendAsync`, `AppendEnlistedAsync`).
 - **D8.** `Pernix.AuditTrail.csproj` sets `<IsAotCompatible>true</IsAotCompatible>`.
+- **D9.** Unicode validity rule (O1), consistent with Req 1 AC5 and Q6: `AuditSnapshot.FromUtf8` and `Utf8JsonValidator` (used by `CompareUtf8` / `AreSameUtf8` and absent-side validation) reject JSON strings and member names containing an escaped lone UTF-16 surrogate (`"\ud800"`, `"\udc00"`, high not followed by low) with `ArgumentException("… at byte {n}.", paramName)`, no inner exception, message excludes input. Well-formedness only, no `jsonb` rule. `Json<T>` output unaffected. Consequence: `JsonIndex` / `DiffWalker` unescape (`CopyString`) never fails on validated input.
 - **Change.** `AuditChange` exposes `IsKeyedSegment(int index)` only; keyed-segment mask stays an internal field.
 
 ## Links
