@@ -89,6 +89,24 @@ public sealed class ReaderSqlTests
         Assert.All(comparisons, m => Assert.Equal(expected, m.Groups[1].Value));
         var k = KeysetOrdinal(shape);
         Assert.Contains($"(${k}, ${k + 1})", sql, StringComparison.Ordinal);
+        var bound = direction == AuditReadDirection.NewestFirst ? "<=" : ">=";
+        Assert.Matches($@"(?:t\.)?created_at {bound} \${k} AND \((?:t\.)?created_at, (?:t\.)?id\)", sql);
+    }
+
+    [Fact]
+    public void Prefix_filters_inside_an_offset_fence_and_sorts_outside()
+    {
+        foreach (var direction in Enum.GetValues<AuditReadDirection>())
+        {
+            foreach (var page in Enum.GetValues<Page>())
+            {
+                var sql = Texts[Index(Shape.Prefix, direction, page)];
+
+                Assert.StartsWith("SELECT id, ", sql, StringComparison.Ordinal);
+                Assert.Contains($" FROM (SELECT id, ", sql, StringComparison.Ordinal);
+                Assert.Matches(@" OFFSET 0\) m ORDER BY [^()]+ LIMIT \$\d+$", sql);
+            }
+        }
     }
 
     [Fact]

@@ -67,7 +67,8 @@ internal static class ReaderSql
 
         string Keyset(string q) => page == Page.First
             ? string.Empty
-            : $" AND ({q}{AuditColumns.CreatedAt}, {q}{AuditColumns.Id}) {(newest ? "<" : ">")} (${k}, ${k + 1})";
+            : $" AND {q}{AuditColumns.CreatedAt} {(newest ? "<=" : ">=")} ${k}"
+                + $" AND ({q}{AuditColumns.CreatedAt}, {q}{AuditColumns.Id}) {(newest ? "<" : ">")} (${k}, ${k + 1})";
 
         string Order(string q) => newest
             ? $"{q}{AuditColumns.CreatedAt} DESC, {q}{AuditColumns.Id} DESC"
@@ -88,11 +89,11 @@ internal static class ReaderSql
                     + $" WHERE {AuditColumns.SubjectType} = $1 AND {Window("", 2)}{Keyset("")}"
                     + $" ORDER BY {Order("")} LIMIT {limit}";
             case Shape.Prefix:
-                return $"SELECT {cols} FROM {table}"
+                return $"SELECT {cols} FROM (SELECT {cols} FROM {table}"
                     + $" WHERE {AuditColumns.SubjectType} = $1"
                     + $" AND ({AuditColumns.SubjectId} = $2 COLLATE \"C\""
                     + $" OR ({AuditColumns.SubjectId} >= $3 COLLATE \"C\" AND {AuditColumns.SubjectId} < $4 COLLATE \"C\"))"
-                    + $" AND {Window("", 5)}{Keyset("")}"
+                    + $" AND {Window("", 5)}{Keyset("")} OFFSET 0) m"
                     + $" ORDER BY {Order("")} LIMIT {limit}";
             default:
                 var scoped = $"SELECT r.* FROM unnest($1::text[]) AS s({AuditColumns.Scope})"
