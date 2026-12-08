@@ -210,6 +210,13 @@ internal struct JsonIndex : IDisposable
                 $"Snapshot is not well-formed JSON at byte {reader.TokenStartIndex}.",
                 paramName);
         }
+        catch (InvalidOperationException)
+        {
+            // CopyString rejects escaped names that unescape to a lone surrogate, which the validator accepts.
+            throw new ArgumentException(
+                $"Snapshot has a property name that is not valid Unicode at byte {reader.TokenStartIndex}.",
+                paramName);
+        }
     }
 
     private int Add(NodeKind kind, int start, int parent)

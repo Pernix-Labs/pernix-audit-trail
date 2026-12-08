@@ -76,16 +76,43 @@ public sealed class JsonIndexTests
     [Fact]
     public void Escaped_names_sort_by_unescaped_bytes()
     {
-        var index = Build("""{"ac":1,"ab":2,"aa":3}""");
+        var index = Build("""{"ac":1,"a\u0062":2,"aa":3}""");
         try
         {
-            var names = index.Members(JsonIndex.Root).ToArray().Select(m => Encoding.UTF8.GetString(index.MemberName(m)));
-            Assert.Equal(["aa", "ab", "ac"], names);
+            var members = index.Members(JsonIndex.Root).ToArray();
+            Assert.Equal(["aa", "ab", "ac"], members.Select(m => Encoding.UTF8.GetString(index.MemberName(m))));
+            Assert.Equal("2", Text(index.Raw(members[1])));
         }
         finally
         {
             index.Dispose();
         }
+    }
+
+    [Fact]
+    public void Escaped_and_unescaped_duplicate_names_are_adjacent()
+    {
+        var index = Build("""{"ab":1,"b":2,"a\u0062":3,"aa":4}""");
+        try
+        {
+            var members = index.Members(JsonIndex.Root).ToArray();
+            Assert.Equal(["aa", "ab", "ab", "b"], members.Select(m => Encoding.UTF8.GetString(index.MemberName(m))));
+            Assert.True(members[1] < members[2]);
+            Assert.Equal("1", Text(index.Raw(members[1])));
+            Assert.Equal("3", Text(index.Raw(members[2])));
+        }
+        finally
+        {
+            index.Dispose();
+        }
+    }
+
+    [Fact]
+    public void Lone_surrogate_escaped_name_throws_argument_exception()
+    {
+        var ex = Assert.Throws<ArgumentException>("json", () => Build("""{"a":1,"\ud800":2}"""));
+        Assert.Null(ex.InnerException);
+        Assert.Contains("at byte 7.", ex.Message);
     }
 
     [Fact]
