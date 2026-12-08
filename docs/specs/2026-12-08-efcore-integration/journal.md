@@ -22,3 +22,17 @@ run: run_2a120013e4df
 - 2026-12-08T22:11:11Z verdict — coord 2 APPROVE
 - 2026-12-08T22:11:34Z note — docs re-approved after probe/F8 revision (6dea23b)
 - 2026-12-08T22:11:36Z dag-materialized — 0 created, 2 replaced, 0 orphaned, 4 unchanged (map: .claude/orca-spec/runs/run_2a120013e4df/dag-map.json)
+- 2026-12-08T22:11:57Z note — materialize replaced coord 5 (task_09e65cf50c0f) and 6 (task_d2ba0f999cbd); old task_1f84c3abc070, task_c3c7ec37c2b6 stay blocked, never dispatched
+- 2026-12-08T22:16:36Z worker_done — coord 3, sha 0b1c4bf, queue, interceptor, registration, append; 65/65 green
+- 2026-12-08T22:16:36Z verify-minted — coord 3 round 1, task task_157dc6d26996
+- 2026-12-08T22:18:15Z verdict — coord 3 APPROVE
+- 2026-12-08T22:20:26Z worker_done — coord 4, sha 3f1f4a6, guard + failure tests, 78/78, no src change
+- 2026-12-08T22:20:27Z verify-minted — coord 4 round 1, task task_5abdaccd4be2
+- 2026-12-08T22:20:38Z note — coord 5 dispatched (ctx_5bcbe74f81e5) during coord 4 verify; T4 changed no src, verify is read-only
+- 2026-12-08T22:21:34Z verdict — coord 4 APPROVE
+- 2026-12-08T22:24:16Z worker_done — coord 5, sha b608fd2, bypass + rollback tests, IsolationLevel probe, 100/100; Npgsql same-instance reuse gap found
+- 2026-12-08T22:24:16Z verify-minted — coord 5 round 1, task task_8d5a283e6665
+- 2026-12-08T22:24:28Z gate — ask gate_7aa7c7f3d82d on task_d2ba0f999cbd (status ready): Npgsql same-instance transaction reuse after bypassed commit
+- 2026-12-08T22:25:10Z gate — Npgsql reuse gap O1: residual gap, document on EnqueueAudit, AppendAsync(DbContext), design.md, cite ADR 0001 point 4 clarification; no provider-specific check; one-off doc worker after T6
+- 2026-12-08T22:25:32Z verdict — coord 5 APPROVE
+- 2026-12-08T22:26:39Z note — rebind gap documented (c86a8ab); design.md re-approved
