@@ -18,3 +18,49 @@ run: run_7db1e4d30b2b
 - 2026-12-08T21:12:30Z gate — ask gate_b9dba44038bd on task_9fb3037912e6 (status completed): tasks.md approval (9 tasks, validate-dag OK depth 5)
 - 2026-12-08T21:12:49Z gate — tasks.md approve
 - 2026-12-08T21:12:52Z dag-materialized — 9 created, 0 replaced, 0 orphaned, 0 unchanged (map: .claude/orca-spec/runs/run_7db1e4d30b2b/dag-map.json)
+- 2026-12-08T21:13:09Z note — dispatched coord 1 ctx_7a8badeb566f (current), coord 2 ctx_fd59dd89be2a (worktree spec-2)
+- 2026-12-08T21:15:11Z worker_done — coord 1, sha f180a04, AuditTable+Identifier, explicit EmbeddedResource items
+- 2026-12-08T21:15:12Z verify-minted — coord 1 round 1, task task_76d1ed97b561
+- 2026-12-08T21:15:29Z worker_done — coord 2, sha 23a5870, merged 1f16e28; 11 string cols (state_schema int)
+- 2026-12-08T21:15:30Z verify-minted — coord 2 round 1, task task_028df8554ac6
+- 2026-12-08T21:15:30Z note — new-child worktrees default to main base; all later worktree dispatches use --base-branch avataraps/spec-pg-writer
+- 2026-12-08T21:15:44Z note — dispatched coord 3 ctx_2274387581b5 (spec-3), verify 1 ctx_5d3ff1415af8; verify 2 queued
+- 2026-12-08T21:16:25Z verdict — coord 1 APPROVE
+- 2026-12-08T21:17:04Z verdict — coord 2 APPROVE
+- 2026-12-08T21:17:04Z note — closeout: fix wording design.md 'String columns (12)' and Req 5 AC2 listing state_schema (int) as string column
+- 2026-12-08T21:24:59Z worker_done — coord 3, sha fc477cd, 143 tests green; prefix lower() in partition/trigger names
+- 2026-12-08T21:25:00Z verify-minted — coord 3 round 1, task task_d50e1aa1af39
+- 2026-12-08T21:25:09Z note — dispatched coord 5 (spec-5) and verify 3; coord 4 queued
+- 2026-12-08T21:26:07Z verdict — coord 3 APPROVE
+- 2026-12-08T21:27:58Z worker_done — coord 4, sha 1f8fd92, no SQL change; 170 tests green
+- 2026-12-08T21:27:58Z verify-minted — coord 4 round 1, task task_74cf4dbcbfbf
+- 2026-12-08T21:28:40Z worker_done — coord 5, sha 42288dd, partition-missing message assumes prefix = table name
+- 2026-12-08T21:28:40Z verify-minted — coord 5 round 1, task task_982c05cea0d1
+- 2026-12-08T21:28:49Z verdict — coord 4 APPROVE
+- 2026-12-08T21:29:02Z note — dispatched verify 5 ctx_f8bb3bbdf57b (sent prefix-message leftover), coord 8 ctx_952d907dd6de; coords 6,7 queued
+- 2026-12-08T21:30:01Z rework-minted — coord 5 round 1, task task_f57cb6ac555c
+- 2026-12-08T21:30:27Z worker_done — coord 8, sha d727d87, 193 tests green
+- 2026-12-08T21:30:27Z verify-minted — coord 8 round 1, task task_04dc324cb6c7
+- 2026-12-08T21:30:37Z worker_done — coord 5, sha 4a70f83, rework1: <prefix> placeholders in message
+- 2026-12-08T21:30:37Z verify-minted — coord 5 round 2, task task_dbb627cd027c
+- 2026-12-08T21:30:48Z note — dispatched coord 6 (spec-6), verify 5 round 2; queued verify 8, coord 7
+- 2026-12-08T21:31:21Z verdict — coord 5 APPROVE
+- 2026-12-08T21:31:21Z note — closeout: tasks.md task 5 'message per design.md with actual prefix' conflicts with design (<prefix> literal)
+- 2026-12-08T21:34:19Z worker_done — coord 7, sha 3d063ed, 522 tests green
+- 2026-12-08T21:34:19Z verify-minted — coord 7 round 1, task task_d45dfa5bde26
+- 2026-12-08T21:34:46Z worker_done — coord 6, sha 3003519, no writer change; pool-per-schema leak in older test classes
+- 2026-12-08T21:34:47Z verify-minted — coord 6 round 1, task task_6cf35c5af1f1
+- 2026-12-08T21:34:52Z note — pending: one-off fix AuditDatabase pool leak (clear pool on dispose for all classes) before coord 9; verify 6 queued
+- 2026-12-08T21:35:21Z verdict — coord 7 APPROVE
+- 2026-12-08T21:35:35Z verdict — coord 8 APPROVE
+- 2026-12-08T21:35:50Z note — one-off pool-leak fix task_4d1b7bc3a743 dispatch ctx_e1c743d64ebe (spec-poolfix); coord 9 waits for it; note: no .gitattributes, byte-exact test would fail on Windows autocrlf (CI ubuntu, same as outbox)
+- 2026-12-08T21:36:12Z verdict — coord 6 APPROVE
+- 2026-12-08T21:37:08Z note — one-off pool fix merged e256c89 (236/236 x3)
+- 2026-12-08T21:38:41Z worker_done — coord 9, sha 04a87ca, all gates pass; gaps: Req1 AC5 concurrency test, Req3 AC6 enlisted unwrapped provider error test; Prepare() grep hit is XML doc text (accepted)
+- 2026-12-08T21:38:41Z verify-minted — coord 9 round 1, task task_876c2a1613f1
+- 2026-12-08T21:38:57Z note — verify 9 dispatched; one-off test gaps (Req1 AC5, Req3 AC6 unwrapped) dispatched to spec-gaps
+- 2026-12-08T21:39:53Z verdict — coord 9 APPROVE
+- 2026-12-08T21:40:04Z note — all coords approved; closeout worker task_8f55ce517a1b dispatched; gaps worker still running
+- 2026-12-08T21:40:43Z note — as-built deviations from approved docs (not edited, approved docs stay frozen): (1) NUL guard scans 11 text columns, state_schema is int (design NulGuard '12', Req 5 AC2); (2) AuditPartitionMissingException message uses literal <prefix> placeholders (tasks.md task 5 'actual prefix'); (3) create_partitions and immutability DO block lower() the prefix in partition/trigger names to match unquoted case folding
+- 2026-12-08T21:40:56Z note — test gaps merged b95bccb (241/241 x2)
+- 2026-12-08T21:41:06Z closeout — README status updated (2e0ff4e); spec complete
