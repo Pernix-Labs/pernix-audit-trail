@@ -64,3 +64,5 @@ run: run_7db1e4d30b2b
 - 2026-12-08T21:40:43Z note — as-built deviations from approved docs (not edited, approved docs stay frozen): (1) NUL guard scans 11 text columns, state_schema is int (design NulGuard '12', Req 5 AC2); (2) AuditPartitionMissingException message uses literal <prefix> placeholders (tasks.md task 5 'actual prefix'); (3) create_partitions and immutability DO block lower() the prefix in partition/trigger names to match unquoted case folding
 - 2026-12-08T21:40:56Z note — test gaps merged b95bccb (241/241 x2)
 - 2026-12-08T21:41:06Z closeout — README status updated (2e0ff4e); spec complete
+- 2026-12-08T21:42:40Z note — closeout review: no important findings; rework for headroom loop cap (infinity partition) and enlisted-connection XML warning; skipped nits: sub-partitions, test role leak, month-boundary test window
+- 2026-12-08T21:43:52Z note — review rework merged bd7dc19 (242/242)
