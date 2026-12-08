@@ -1,3 +1,4 @@
+using System.Data;
 using System.Data.Common;
 using Npgsql;
 
@@ -31,6 +32,22 @@ internal static class NpgsqlGuards
         connection as NpgsqlConnection
         ?? throw new InvalidOperationException(
             $"Connection type '{connection.GetType().FullName}' is not supported. {component} requires an NpgsqlConnection.");
+
+    public static void RequireOpenForRead(NpgsqlConnection connection)
+    {
+        if (connection.State != ConnectionState.Open)
+        {
+            throw new InvalidOperationException($"The connection is {connection.State}. Open it before reading.");
+        }
+    }
+
+    public static void RequireSameConnection(NpgsqlConnection connection, NpgsqlConnection transactionConnection)
+    {
+        if (!ReferenceEquals(connection, transactionConnection))
+        {
+            throw new InvalidOperationException("The transaction belongs to another connection.");
+        }
+    }
 
     private static InvalidOperationException TransactionCompleted(string action, Exception? inner) =>
         new($"The transaction is completed. {action} inside an open transaction.", inner);
