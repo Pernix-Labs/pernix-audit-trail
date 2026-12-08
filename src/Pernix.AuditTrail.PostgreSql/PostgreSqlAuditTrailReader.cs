@@ -320,7 +320,6 @@ public sealed class PostgreSqlAuditTrailReader : IAuditTrailReader
         return new AuditPage(records, nextCursor);
     }
 
-    // Reads the remaining columns in SELECT order, as SequentialAccess requires.
     private static AuditRecord Map(NpgsqlDataReader reader, long id, DateTime createdAtUtc)
     {
         var subjectType = reader.GetString(SubjectTypeOrdinal);
@@ -357,7 +356,8 @@ public sealed class PostgreSqlAuditTrailReader : IAuditTrailReader
     private static string? NullableText(NpgsqlDataReader reader, int ordinal) =>
         reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
 
-    // Typed null: a bare null converts to an empty ReadOnlyMemory through its byte[] operator and loses "absent".
+    private static readonly ReadOnlyMemory<byte>? AbsentJson = null;
+
     private static ReadOnlyMemory<byte>? Json(NpgsqlDataReader reader, int ordinal) =>
-        reader.IsDBNull(ordinal) ? (ReadOnlyMemory<byte>?)null : reader.GetFieldValue<byte[]>(ordinal);
+        reader.IsDBNull(ordinal) ? AbsentJson : reader.GetFieldValue<byte[]>(ordinal);
 }
