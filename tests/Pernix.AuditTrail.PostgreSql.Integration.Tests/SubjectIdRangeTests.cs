@@ -10,8 +10,8 @@ public sealed class SubjectIdRangeTests
     [InlineData(':', ";")]
     [InlineData('·', "¸")]
     [InlineData('\u2192', "\u2193")]
-    [InlineData('퟿', "")]
-    [InlineData('￿', "\U00010000")]
+    [InlineData('\uD7FF', "\uE000")]
+    [InlineData('\uFFFF', "\U00010000")]
     public void Next_returns_following_code_point(char c, string expected)
     {
         Assert.Equal(expected, SubjectIdRange.Next(c));
@@ -23,8 +23,8 @@ public sealed class SubjectIdRangeTests
     [InlineData("ü", '·', "ü·", "ü¸")]
     [InlineData("\U0001F600", '→', "\U0001F600→", "\U0001F600\u2193")]
     [InlineData("%_\\", '/', "%_\\/", "%_\\0")]
-    [InlineData("p", '퟿', "p퟿", "p")]
-    [InlineData("p", '￿', "p￿", "p\U00010000")]
+    [InlineData("p", '\uD7FF', "p\uD7FF", "p\uE000")]
+    [InlineData("p", '\uFFFF', "p\uFFFF", "p\U00010000")]
     public void For_returns_lower_and_upper(string prefix, char separator, string lower, string upper)
     {
         var (actualLower, actualUpper) = SubjectIdRange.For(prefix, separator);
@@ -38,15 +38,15 @@ public sealed class SubjectIdRangeTests
     [InlineData("tenant:a", ':')]
     [InlineData("ü", '·')]
     [InlineData("\U0001F600", '→')]
-    [InlineData("p", '퟿')]
-    [InlineData("p", '￿')]
+    [InlineData("p", '\uD7FF')]
+    [InlineData("p", '\uFFFF')]
     [InlineData("p", '\u007F')]
     [InlineData("p", '߿')]
     public void Children_sort_inside_range_in_utf8_order(string prefix, char separator)
     {
         var (lower, upper) = SubjectIdRange.For(prefix, separator);
 
-        foreach (var tail in new[] { "", "x", "\0", "￿", "\U0010FFFF", "\U0010FFFF\U0010FFFF" })
+        foreach (var tail in new[] { "", "x", "\0", "\uFFFF", "\U0010FFFF", "\U0010FFFF\U0010FFFF" })
         {
             var child = prefix + separator + tail;
             Assert.True(Utf8Compare(lower, child) <= 0);

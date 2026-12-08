@@ -85,6 +85,36 @@ public sealed class ScopeReadTests(PostgreSqlFixture postgres)
         Assert.Equal(2, included.Count(r => r.Scope is null));
     }
 
+    [Theory]
+    [MemberData(nameof(DirectionData))]
+    public async Task Unscoped_and_scoped_rows_sharing_created_at_page_once_in_keyset_order(AuditReadDirection direction)
+    {
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        var before = await WriteAsync(db, ThisMonth, Entry("order", "1", "before", scope: "s1"));
+        var tie = await WriteBatchAsync(db, ThisMonth.AddMinutes(1),
+        [
+            Entry("order", "2", "tie-unscoped-1"),
+            Entry("order", "3", "tie-s1-1", scope: "s1"),
+            Entry("order", "4", "tie-other", scope: "s2"),
+            Entry("order", "5", "tie-unscoped-2"),
+            Entry("order", "6", "tie-s1-2", scope: "s1"),
+            Entry("order", "7", "tie-unscoped-3"),
+        ]);
+        var after = await WriteAsync(db, ThisMonth.AddMinutes(2), Entry("order", "8", "after"));
+        var expected = Ordered(new[] { before }.Concat(tie).Append(after).Where(w => w.Entry.Scope is null or "s1"), direction);
+
+        foreach (var pageSize in new[] { 1, 2 })
+        {
+            var records = await ReadAsync(db, ["s1"], includeUnscoped: true, direction, pageSize);
+
+            Assert.Equal(Tags(expected), Tags(records));
+            Assert.Equal(records.Count, records.Select(r => r.Id).Distinct().Count());
+            var keys = records.Select(r => (r.CreatedAt, r.Id)).ToList();
+            var sorted = keys.OrderBy(k => k.CreatedAt).ThenBy(k => k.Id).ToList();
+            Assert.Equal(direction == AuditReadDirection.OldestFirst ? sorted : Enumerable.Reverse(sorted).ToList(), keys);
+        }
+    }
+
     [Fact]
     public async Task Set_of_100_is_accepted_and_101_rejected()
     {

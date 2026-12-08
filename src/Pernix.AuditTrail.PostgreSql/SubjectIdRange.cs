@@ -8,8 +8,8 @@ internal static class SubjectIdRange
 
     public static string Next(char c) => c switch
     {
-        '퟿' => "",
-        '￿' => "\U00010000",
+        '\uD7FF' => "\uE000",
+        '\uFFFF' => "\U00010000",
         _ => ((char)(c + 1)).ToString(),
     };
 }

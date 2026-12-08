@@ -23,6 +23,7 @@ public sealed class ReaderGuardTests(PostgreSqlFixture postgres)
     public static TheoryData<string, string> BadFilterData() => new()
     {
         { "subject-nul", "subject" },
+        { "subject-type-nul", "subject" },
         { "type-nul", "subjectType" },
         { "type-surrogate", "subjectType" },
         { "prefix-type-nul", "subjectType" },
@@ -194,6 +195,13 @@ public sealed class ReaderGuardTests(PostgreSqlFixture postgres)
         Assert.Empty((await Read(reader, connection, null, query, Ct)).Records);
     }
 
+    [Fact]
+    public void Subject_type_lone_surrogate_is_rejected_by_AuditSubject()
+    {
+        Assert.Throws<ArgumentException>("type", () => new AuditSubject("ord\uD800er", "a"));
+        Assert.Throws<ArgumentException>("type", () => new AuditSubject("order\uDC00", "a"));
+    }
+
     [Theory]
     [MemberData(nameof(ReadData))]
     public async Task Database_error_propagates_unwrapped(string read)
@@ -211,6 +219,7 @@ public sealed class ReaderGuardTests(PostgreSqlFixture postgres)
     private static Query BadFilter(string fault) => fault switch
     {
         "subject-nul" => Base with { Subject = new AuditSubject("order", "a\0b") },
+        "subject-type-nul" => Base with { Subject = new AuditSubject("ord\0er", "a") },
         "type-nul" => Base with { Read = "subjectType", Type = "ord\0er" },
         "type-surrogate" => Base with { Read = "subjectType", Type = "ord\uD800er" },
         "prefix-type-nul" => Base with { Read = "prefix", Type = "ord\0er" },

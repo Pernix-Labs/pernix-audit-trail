@@ -60,9 +60,9 @@ public sealed class FilterTextTests
     [Theory]
     [InlineData('/')]
     [InlineData(':')]
-    [InlineData('퟿')]
-    [InlineData('')]
-    [InlineData('￿')]
+    [InlineData('\uD7FF')]
+    [InlineData('\uE000')]
+    [InlineData('\uFFFF')]
     public void Separator_valid_passes(char separator)
     {
         FilterText.Separator(separator);
@@ -187,11 +187,11 @@ public sealed class FilterTextTests
     [Fact]
     public void Scopes_sorted_ordinal_and_distinct()
     {
-        var scopes = new[] { "b", "a", "B", "b", "", "\U0001F600", "a", "ä" };
+        var scopes = new[] { "b", "a", "B", "b", "\uE000", "\U0001F600", "a", "ä" };
 
         var result = FilterText.Scopes(scopes);
 
-        Assert.Equal(new[] { "B", "a", "b", "ä", "\U0001F600", "" }, result);
+        Assert.Equal(new[] { "B", "a", "b", "ä", "\U0001F600", "\uE000" }, result);
     }
 
     [Fact]

@@ -45,6 +45,8 @@ public sealed class PostgreSqlAuditTrailReader : IAuditTrailReader
     private const int BeforeOrdinal = 14;
     private const int AfterOrdinal = 15;
 
+    private static readonly ReadOnlyMemory<byte>? AbsentJson = null;
+
     private readonly string[] texts;
 
     /// <summary>Creates a reader for <paramref name="table"/> and builds its SELECT statements.</summary>
@@ -355,8 +357,6 @@ public sealed class PostgreSqlAuditTrailReader : IAuditTrailReader
 
     private static string? NullableText(NpgsqlDataReader reader, int ordinal) =>
         reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
-
-    private static readonly ReadOnlyMemory<byte>? AbsentJson = null;
 
     private static ReadOnlyMemory<byte>? Json(NpgsqlDataReader reader, int ordinal) =>
         reader.IsDBNull(ordinal) ? AbsentJson : reader.GetFieldValue<byte[]>(ordinal);
