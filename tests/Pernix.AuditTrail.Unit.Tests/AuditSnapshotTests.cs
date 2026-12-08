@@ -69,6 +69,33 @@ public sealed class AuditSnapshotTests
         Assert.Null(ex.InnerException);
     }
 
+    public static TheoryData<string, long> LoneSurrogates() => new()
+    {
+        { """{"secret\ud800":1}""", 1 },
+        { """{"secret\udc00":1}""", 1 },
+        { """{"secret\ud800\u0041":1}""", 1 },
+        { """{"k":"secret\ud800"}""", 5 },
+        { """{"k":"secret\udc00"}""", 5 },
+        { """{"k":"secret\ud800\u0041"}""", 5 },
+        { """[1,"\\\ud800"]""", 3 },
+    };
+
+    [Theory]
+    [MemberData(nameof(LoneSurrogates))]
+    public void FromUtf8_rejects_escaped_lone_surrogate_with_offset_and_without_content(string json, long offset)
+    {
+        var ex = Assert.Throws<ArgumentException>("utf8Json", () => AuditSnapshot.FromUtf8(Encoding.UTF8.GetBytes(json)));
+
+        Assert.Equal($"Snapshot contains an escaped lone surrogate at byte {offset}. (Parameter 'utf8Json')", ex.Message);
+        Assert.Null(ex.InnerException);
+    }
+
+    [Theory]
+    [InlineData("""{"\ud83d\ude00":"\ud83d\ude00"}""")]
+    [InlineData("""["\\ud800","\\\\udc00"]""")]
+    public void FromUtf8_accepts_escaped_surrogate_pair_and_escaped_backslash(string json) =>
+        Assert.Equal(json, Text(AuditSnapshot.FromUtf8(Encoding.UTF8.GetBytes(json))));
+
     [Fact]
     public void FromUtf8_accepts_nul_escape() =>
         Assert.Equal("\"\\u0000\"", Text(AuditSnapshot.FromUtf8("\"\\u0000\""u8.ToArray())));

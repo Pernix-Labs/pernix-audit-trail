@@ -27,6 +27,14 @@ internal static class Utf8JsonValidator
         {
             while (reader.Read())
             {
+                if (reader.ValueIsEscaped
+                    && reader.TokenType is JsonTokenType.String or JsonTokenType.PropertyName
+                    && HasEscapedLoneSurrogate(reader.ValueSpan))
+                {
+                    throw new ArgumentException(
+                        $"Snapshot contains an escaped lone surrogate at byte {reader.TokenStartIndex}.",
+                        paramName);
+                }
             }
         }
         catch (JsonException)
@@ -35,6 +43,66 @@ internal static class Utf8JsonValidator
                 $"Snapshot is not well-formed JSON at byte {reader.TokenStartIndex}.",
                 paramName);
         }
+    }
+
+    private static bool HasEscapedLoneSurrogate(ReadOnlySpan<byte> escaped)
+    {
+        var pendingHigh = false;
+        for (var i = 0; i < escaped.Length; i++)
+        {
+            if (escaped[i] != (byte)'\\' || escaped[i + 1] != (byte)'u')
+            {
+                if (pendingHigh)
+                {
+                    return true;
+                }
+
+                if (escaped[i] == (byte)'\\')
+                {
+                    i++;
+                }
+
+                continue;
+            }
+
+            var unit = HexValue(escaped.Slice(i + 2, 4));
+            i += 5;
+            if (unit is >= 0xD800 and <= 0xDBFF)
+            {
+                if (pendingHigh)
+                {
+                    return true;
+                }
+
+                pendingHigh = true;
+            }
+            else if (unit is >= 0xDC00 and <= 0xDFFF)
+            {
+                if (!pendingHigh)
+                {
+                    return true;
+                }
+
+                pendingHigh = false;
+            }
+            else if (pendingHigh)
+            {
+                return true;
+            }
+        }
+
+        return pendingHigh;
+    }
+
+    private static int HexValue(ReadOnlySpan<byte> hex)
+    {
+        var value = 0;
+        foreach (var c in hex)
+        {
+            value = (value << 4) | (c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10);
+        }
+
+        return value;
     }
 
     private static long FirstInvalidUtf8Offset(ReadOnlySpan<byte> utf8)
