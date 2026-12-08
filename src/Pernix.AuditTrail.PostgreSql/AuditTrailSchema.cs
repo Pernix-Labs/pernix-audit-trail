@@ -68,7 +68,9 @@ public static class AuditTrailSchema
     /// <c>null</c>. A redacted object or array becomes a string, so changes inside it collapse into one change at its
     /// path: its inner structure is itself personal data. Equality of redacted values under one path stays visible within
     /// one subject. A literal string <c>"$redacted:n"</c> in data is indistinguishable from a marker and is accepted on
-    /// write.
+    /// write. Redacted rows may not deserialize into the original typed snapshot, because a redacted member or a whole
+    /// snapshot becomes a marker string: read history as raw JSON or through the diff, and tolerate marker strings in
+    /// typed reads.
     /// </para>
     /// <para>
     /// Reserved record shape: <c>before</c> SQL NULL and <c>after</c> a JSON object with a top-level <c>"$redaction"</c>

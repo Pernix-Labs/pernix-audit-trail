@@ -245,6 +245,7 @@ COMMENT ON FUNCTION @sigtext@ IS
 'paths are JSON Pointers into before and after: "" is the whole snapshot, ~0 and ~1 escape ~ and /, a segment * matches every member or element. '
 'Absent targets and JSON null stay as they are. Each matched value becomes the JSON string "$redacted:n", n numbered per path from 1 in order of first occurrence, equal values share n. '
 'A redacted object or array becomes that string, so its inner paths collapse into one change at its own path. A literal string "$redacted:n" in data reads the same as a marker. '
+'Redacted rows may not deserialize into the original typed snapshot, because a redacted member or a whole snapshot becomes a marker string: read history as raw JSON or through the diff, and tolerate marker strings in typed reads. '
 'clear_text true also sets description and comment to NULL. '
 'Each call inserts one record row: before NULL, after {"$redaction": {"paths": [...], "clear_text": ..., "rows": n}}. '
 'That shape is reserved: only this function inserts it and record rows are never redacted or cleared. '
