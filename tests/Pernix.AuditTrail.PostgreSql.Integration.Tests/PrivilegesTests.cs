@@ -30,6 +30,7 @@ public sealed class PrivilegesTests(PostgreSqlFixture postgres)
     public async Task App_role_can_insert_and_select(bool qualified)
     {
         var (db, role) = await CreateAsync(qualified);
+        using var cleanup = db;
         await using var connection = await db.OpenAsync();
         var month = await CurrentUtcMonthAsync(connection);
         await ExecuteAsync(connection, $"SET ROLE {role}");
@@ -44,6 +45,7 @@ public sealed class PrivilegesTests(PostgreSqlFixture postgres)
     public async Task App_role_change_on_parent_or_partition_is_denied_without_trigger(bool qualified, string statement, bool onPartition)
     {
         var (db, role) = await CreateAsync(qualified);
+        using var cleanup = db;
         await using var connection = await db.OpenAsync();
         var month = await CurrentUtcMonthAsync(connection);
         await InsertAsync(db, connection, month);
@@ -62,6 +64,7 @@ public sealed class PrivilegesTests(PostgreSqlFixture postgres)
     public async Task Rerun_of_the_script_leaves_privileges_unchanged(bool qualified)
     {
         var (db, role) = await CreateAsync(qualified);
+        using var cleanup = db;
         await using var connection = await db.OpenAsync();
         var before = await PrivilegesAsync(db, connection, role);
 

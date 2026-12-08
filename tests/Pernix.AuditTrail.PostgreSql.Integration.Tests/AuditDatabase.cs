@@ -3,7 +3,8 @@ using Npgsql;
 namespace Pernix.AuditTrail.PostgreSql.Integration.Tests;
 
 // A unique schema with the audit DDL applied only through AuditTrailSchema. Connections default search_path to it.
-internal sealed class AuditDatabase
+// Each schema has its own pool. Dispose clears it to keep the suite under the server max_connections.
+internal sealed class AuditDatabase : IDisposable
 {
     private readonly string connectionString;
 
@@ -71,6 +72,12 @@ internal sealed class AuditDatabase
         var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(Xunit.TestContext.Current.CancellationToken);
         return connection;
+    }
+
+    public void Dispose()
+    {
+        using var connection = new NpgsqlConnection(connectionString);
+        NpgsqlConnection.ClearPool(connection);
     }
 
     private static async Task ExecuteAsync(NpgsqlConnection connection, string sql)

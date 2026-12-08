@@ -19,7 +19,7 @@ public sealed class ImmutabilityTests(PostgreSqlFixture postgres)
     [MemberData(nameof(Changes))]
     public async Task Change_on_parent_or_helper_partition_created_after_install_is_rejected(string statement, bool onPartition)
     {
-        var db = await AuditDatabase.CreateAsync(postgres, immutability: true);
+        using var db = await AuditDatabase.CreateAsync(postgres, immutability: true);
         await using var connection = await db.OpenAsync();
         var month = await CurrentUtcMonthAsync(connection);
         await InsertAsync(db, connection, month);
@@ -36,7 +36,7 @@ public sealed class ImmutabilityTests(PostgreSqlFixture postgres)
     [InlineData("TRUNCATE {0}")]
     public async Task Partitions_existing_before_install_are_protected(string statement)
     {
-        var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
         await using var connection = await db.OpenAsync();
         var month = await CurrentUtcMonthAsync(connection);
         var adopter = $"{db.Schema}.adopter";
@@ -59,7 +59,7 @@ public sealed class ImmutabilityTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Insert_succeeds_with_triggers_installed()
     {
-        var db = await AuditDatabase.CreateAsync(postgres, immutability: true);
+        using var db = await AuditDatabase.CreateAsync(postgres, immutability: true);
         await using var connection = await db.OpenAsync();
         var month = await CurrentUtcMonthAsync(connection);
 
@@ -72,7 +72,7 @@ public sealed class ImmutabilityTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Detach_then_drop_of_a_partition_succeeds_with_triggers_installed()
     {
-        var db = await AuditDatabase.CreateAsync(postgres, immutability: true);
+        using var db = await AuditDatabase.CreateAsync(postgres, immutability: true);
         await using var connection = await db.OpenAsync();
         var month = await CurrentUtcMonthAsync(connection);
         await InsertAsync(db, connection, month);

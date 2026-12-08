@@ -11,7 +11,7 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     [InlineData(2)]
     public async Task Helper_creates_current_utc_month_plus_n_with_exact_bounds(int monthsAhead)
     {
-        var db = await AuditDatabase.CreateAsync(postgres, namePrefix: "ap", monthsAhead: null);
+        using var db = await AuditDatabase.CreateAsync(postgres, namePrefix: "ap", monthsAhead: null);
         await using var connection = await db.OpenAsync();
 
         Assert.Equal(monthsAhead + 1, await CreatePartitionsAsync(db, connection, monthsAhead));
@@ -22,7 +22,7 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Rerun_with_same_or_smaller_n_creates_nothing_and_leaves_partitions_unchanged()
     {
-        var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 3);
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 3);
         await using var connection = await db.OpenAsync();
         var before = await PartitionsAsync(db);
 
@@ -37,7 +37,7 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Adopter_partition_spanning_several_months_counts_as_covered()
     {
-        var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);
         await using var connection = await db.OpenAsync();
         var month = await CurrentUtcMonthAsync(connection);
         await ExecuteAsync(
@@ -59,7 +59,7 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Headroom_is_0_before_the_helper_and_n_after()
     {
-        var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);
         await using var connection = await db.OpenAsync();
 
         Assert.Equal(0, await HeadroomAsync(db, connection));
@@ -72,7 +72,7 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Headroom_changes_nothing_and_runs_in_a_read_only_transaction()
     {
-        var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 2);
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 2);
         await using var connection = await db.OpenAsync();
         var before = await PartitionsAsync(db);
 
@@ -92,7 +92,7 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     [InlineData("NULL")]
     public async Task Months_ahead_outside_0_to_120_throws_invalid_parameter_value(string monthsAhead)
     {
-        var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);
         await using var connection = await db.OpenAsync();
 
         var ex = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(connection, $"SELECT {db.Object("create_partitions")}({monthsAhead})"));
@@ -106,7 +106,7 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     [InlineData("Pacific/Pago_Pago")]
     public async Task Non_utc_session_time_zone_creates_utc_months(string timeZone)
     {
-        var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);
         await using var connection = await db.OpenAsync();
         var month = await CurrentUtcMonthAsync(connection);
 
@@ -120,7 +120,7 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task No_default_partition_exists()
     {
-        var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 2);
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 2);
         await using var connection = await db.OpenAsync();
 
         Assert.Equal(0u, await ScalarAsync<uint>(connection, $"SELECT partdefid FROM pg_partitioned_table WHERE partrelid = to_regclass('{db.Table}')"));

@@ -3,23 +3,11 @@ using Xunit;
 
 namespace Pernix.AuditTrail.PostgreSql.Integration.Tests;
 
-public sealed class NulRejectionTests(PostgreSqlFixture postgres) : IAsyncDisposable
+public sealed class NulRejectionTests(PostgreSqlFixture postgres)
 {
     private static readonly DateTimeOffset Now = new(DateTimeOffset.UtcNow.Year, DateTimeOffset.UtcNow.Month, 15, 10, 0, 0, TimeSpan.Zero);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
-    private AuditDatabase? database;
-
-    // Each schema has its own pool. Clearing it keeps the suite under the server max_connections.
-    public async ValueTask DisposeAsync()
-    {
-        if (database is not null)
-        {
-            await using var connection = await database.OpenAsync();
-            NpgsqlConnection.ClearPool(connection);
-        }
-    }
 
     [Theory]
     [InlineData(0, "before")]
@@ -29,7 +17,7 @@ public sealed class NulRejectionTests(PostgreSqlFixture postgres) : IAsyncDispos
     [InlineData(2, "comment")]
     public async Task Nul_in_entry_k_throws_with_index_k_inserts_nothing_and_leaves_the_transaction_usable(int k, string column)
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres));
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         var entries = Enumerable.Range(0, 3).Select(i => i == k ? WithNul(column) : Entry($"ok{i}")).ToArray();
 
@@ -50,7 +38,7 @@ public sealed class NulRejectionTests(PostgreSqlFixture postgres) : IAsyncDispos
     [Fact]
     public async Task Escaped_backslash_before_u0000_inserts()
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres));
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         var entry = new AuditEntry(
             new AuditSubject("order", "1"),
@@ -70,8 +58,6 @@ public sealed class NulRejectionTests(PostgreSqlFixture postgres) : IAsyncDispos
         await using var command = new NpgsqlCommand($"SELECT before ->> 'a' FROM {db.Table}", check);
         Assert.Equal("\\u0000", (string)(await command.ExecuteScalarAsync(Ct))!);
     }
-
-    private AuditDatabase Track(AuditDatabase db) => database = db;
 
     private static AuditEntry Entry(string subjectId) =>
         new(new AuditSubject("order", subjectId), "updated", new AuditActor("u1"), 1);

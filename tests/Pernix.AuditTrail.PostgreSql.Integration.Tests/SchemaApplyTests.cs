@@ -18,7 +18,7 @@ public sealed partial class SchemaApplyTests(PostgreSqlFixture postgres)
     [MemberData(nameof(Forms))]
     public async Task Table_is_range_partitioned_on_created_at_with_pk_created_at_id(bool qualified, string? prefix)
     {
-        var db = await AuditDatabase.CreateAsync(postgres, tableName: "events", qualified: qualified, namePrefix: prefix);
+        using var db = await AuditDatabase.CreateAsync(postgres, tableName: "events", qualified: qualified, namePrefix: prefix);
         await using var connection = await db.OpenAsync();
 
         Assert.Equal("RANGE (created_at)", await ScalarAsync<string>(connection, $"SELECT pg_get_partkeydef(to_regclass('{db.Table}'))"));
@@ -32,7 +32,7 @@ public sealed partial class SchemaApplyTests(PostgreSqlFixture postgres)
     [MemberData(nameof(Forms))]
     public async Task Columns_have_the_declared_types_nullability_and_collation(bool qualified, string? prefix)
     {
-        var db = await AuditDatabase.CreateAsync(postgres, tableName: "events", qualified: qualified, namePrefix: prefix);
+        using var db = await AuditDatabase.CreateAsync(postgres, tableName: "events", qualified: qualified, namePrefix: prefix);
         await using var connection = await db.OpenAsync();
 
         var columns = await RowsAsync(
@@ -72,7 +72,7 @@ public sealed partial class SchemaApplyTests(PostgreSqlFixture postgres)
     [MemberData(nameof(Forms))]
     public async Task Id_defaults_to_nextval_of_the_prefixed_sequence(bool qualified, string? prefix)
     {
-        var db = await AuditDatabase.CreateAsync(postgres, tableName: "events", qualified: qualified, namePrefix: prefix);
+        using var db = await AuditDatabase.CreateAsync(postgres, tableName: "events", qualified: qualified, namePrefix: prefix);
         await using var connection = await db.OpenAsync();
 
         var sequence = $"{db.Schema}.{db.Prefix}_id_seq";
@@ -89,7 +89,7 @@ public sealed partial class SchemaApplyTests(PostgreSqlFixture postgres)
     [MemberData(nameof(Forms))]
     public async Task Three_read_indexes_have_the_exact_columns(bool qualified, string? prefix)
     {
-        var db = await AuditDatabase.CreateAsync(postgres, tableName: "events", qualified: qualified, namePrefix: prefix);
+        using var db = await AuditDatabase.CreateAsync(postgres, tableName: "events", qualified: qualified, namePrefix: prefix);
         await using var connection = await db.OpenAsync();
 
         var indexes = await RowsAsync(
@@ -109,7 +109,7 @@ public sealed partial class SchemaApplyTests(PostgreSqlFixture postgres)
     [MemberData(nameof(Forms))]
     public async Task Every_sequence_index_constraint_and_function_name_starts_with_the_prefix(bool qualified, string? prefix)
     {
-        var db = await AuditDatabase.CreateAsync(postgres, tableName: "events", qualified: qualified, namePrefix: prefix, immutability: true);
+        using var db = await AuditDatabase.CreateAsync(postgres, tableName: "events", qualified: qualified, namePrefix: prefix, immutability: true);
         await using var connection = await db.OpenAsync();
 
         var names = await RowsAsync(

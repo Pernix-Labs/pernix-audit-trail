@@ -7,30 +7,18 @@ using Xunit;
 
 namespace Pernix.AuditTrail.PostgreSql.Integration.Tests;
 
-public sealed class EnlistedWriteTests(PostgreSqlFixture postgres) : IAsyncDisposable
+public sealed class EnlistedWriteTests(PostgreSqlFixture postgres)
 {
     private static readonly DateTimeOffset Now = MidMonth(DateTimeOffset.UtcNow);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
-    private AuditDatabase? database;
-
-    // Each schema has its own pool. Clearing it keeps the suite under the server max_connections.
-    public async ValueTask DisposeAsync()
-    {
-        if (database is not null)
-        {
-            await using var connection = await database.OpenAsync();
-            NpgsqlConnection.ClearPool(connection);
-        }
-    }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Completed_scope_commits_audit_and_business_rows(bool list)
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres));
+        using var db = await AuditDatabase.CreateAsync(postgres);
         await CreateOrdersAsync(db);
         var clock = new FixedTimeProvider(Now);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, clock);
@@ -55,7 +43,7 @@ public sealed class EnlistedWriteTests(PostgreSqlFixture postgres) : IAsyncDispo
     [InlineData(true)]
     public async Task Scope_disposed_without_complete_rolls_back_audit_and_business_rows(bool list)
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres));
+        using var db = await AuditDatabase.CreateAsync(postgres);
         await CreateOrdersAsync(db);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
 
@@ -77,7 +65,7 @@ public sealed class EnlistedWriteTests(PostgreSqlFixture postgres) : IAsyncDispo
     [InlineData(true)]
     public async Task No_ambient_scope_throws_naming_the_transaction_overload(bool list)
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres));
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var clock = new FixedTimeProvider(Now);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, clock);
         await using var connection = await db.OpenAsync();
@@ -96,7 +84,7 @@ public sealed class EnlistedWriteTests(PostgreSqlFixture postgres) : IAsyncDispo
     [InlineData(true)]
     public async Task Closed_connection_throws_and_is_not_opened(bool list)
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres));
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         await using var opened = await db.OpenAsync();
         await using var connection = new NpgsqlConnection(opened.ConnectionString);
@@ -132,7 +120,7 @@ public sealed class EnlistedWriteTests(PostgreSqlFixture postgres) : IAsyncDispo
     [Fact]
     public async Task Null_arguments_throw_argument_null_naming_the_parameter()
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres));
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
 
         using var scope = Scope();
@@ -147,7 +135,7 @@ public sealed class EnlistedWriteTests(PostgreSqlFixture postgres) : IAsyncDispo
     [Fact]
     public async Task Null_element_throws_naming_its_index_and_inserts_nothing()
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres));
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
 
         using (var scope = Scope())
@@ -164,7 +152,7 @@ public sealed class EnlistedWriteTests(PostgreSqlFixture postgres) : IAsyncDispo
     [Fact]
     public async Task Empty_list_returns_without_contacting_the_database()
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres));
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var clock = new FixedTimeProvider(Now);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, clock);
 
@@ -183,7 +171,7 @@ public sealed class EnlistedWriteTests(PostgreSqlFixture postgres) : IAsyncDispo
     [InlineData(true)]
     public async Task Cancelled_token_throws_and_inserts_nothing(bool list)
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres));
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         var cancelled = new CancellationToken(canceled: true);
 
@@ -203,8 +191,6 @@ public sealed class EnlistedWriteTests(PostgreSqlFixture postgres) : IAsyncDispo
 
     private static DateTimeOffset MidMonth(DateTimeOffset now) =>
         new(now.Year, now.Month, 15, 10, 20, 30, TimeSpan.Zero);
-
-    private AuditDatabase Track(AuditDatabase db) => database = db;
 
     private static AuditEntry Entry(string subjectId) =>
         new(new AuditSubject("order", subjectId), "updated", new AuditActor("u1"), 1);

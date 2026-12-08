@@ -5,28 +5,16 @@ using Xunit;
 
 namespace Pernix.AuditTrail.PostgreSql.Integration.Tests;
 
-public sealed class WriterPartitionTests(PostgreSqlFixture postgres) : IAsyncDisposable
+public sealed class WriterPartitionTests(PostgreSqlFixture postgres)
 {
     private static readonly DateTimeOffset Now = MidMonth(DateTimeOffset.UtcNow);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private AuditDatabase? database;
-
-    // Each schema has its own pool. Clearing it keeps the suite under the server max_connections.
-    public async ValueTask DisposeAsync()
-    {
-        if (database is not null)
-        {
-            await using var connection = await database.OpenAsync();
-            NpgsqlConnection.ClearPool(connection);
-        }
-    }
-
     [Fact]
     public async Task Rows_land_in_the_partition_of_their_created_at_month()
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres, monthsAhead: 1));
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
         var clock = new FixedTimeProvider(Now);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, clock);
         var next = Now.AddMonths(1);
@@ -61,7 +49,7 @@ public sealed class WriterPartitionTests(PostgreSqlFixture postgres) : IAsyncDis
     [InlineData(true)]
     public async Task Uncovered_month_throws_named_error_and_rolls_back_the_business_write_in_a_transaction(bool list)
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres, monthsAhead: 1));
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
         await CreateOrdersAsync(db);
         var uncovered = Now.AddMonths(6);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(uncovered));
@@ -88,7 +76,7 @@ public sealed class WriterPartitionTests(PostgreSqlFixture postgres) : IAsyncDis
     [InlineData(true)]
     public async Task Uncovered_month_throws_named_error_and_rolls_back_the_business_write_in_a_scope(bool list)
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres, monthsAhead: 1));
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
         await CreateOrdersAsync(db);
         var uncovered = Now.AddMonths(6);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(uncovered));
@@ -116,7 +104,7 @@ public sealed class WriterPartitionTests(PostgreSqlFixture postgres) : IAsyncDis
     [InlineData(true)]
     public async Task Adopter_check_constraint_violation_propagates_as_raw_postgres_exception(bool list)
     {
-        var db = Track(await AuditDatabase.CreateAsync(postgres, monthsAhead: 1));
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         await using var connection = await db.OpenAsync();
         await ExecuteAsync(connection, $"ALTER TABLE {db.Table} ADD CONSTRAINT adopter_action_check CHECK (action <> 'forbidden')");
@@ -145,8 +133,6 @@ public sealed class WriterPartitionTests(PostgreSqlFixture postgres) : IAsyncDis
 
     private static DateTimeOffset MidMonth(DateTimeOffset now) =>
         new(now.Year, now.Month, 15, 10, 20, 30, TimeSpan.Zero);
-
-    private AuditDatabase Track(AuditDatabase db) => database = db;
 
     private static AuditEntry Entry(string subjectId) =>
         new(new AuditSubject("order", subjectId), "updated", new AuditActor("u1"), 1);

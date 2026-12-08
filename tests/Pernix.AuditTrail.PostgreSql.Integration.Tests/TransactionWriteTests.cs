@@ -22,7 +22,7 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Single_entry_inserts_one_row_stamped_from_the_clock()
     {
-        var db = await AuditDatabase.CreateAsync(postgres);
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var clock = new FixedTimeProvider(Now);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, clock);
 
@@ -42,7 +42,7 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task List_inserts_rows_with_ids_in_list_order_and_one_created_at()
     {
-        var db = await AuditDatabase.CreateAsync(postgres);
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var clock = new FixedTimeProvider(Now);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, clock);
         var entries = Enumerable.Range(0, 20).Select(i => Entry($"k{20 - i:D2}")).ToArray();
@@ -63,7 +63,7 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Empty_list_returns_without_contacting_the_database()
     {
-        var db = await AuditDatabase.CreateAsync(postgres);
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var clock = new FixedTimeProvider(Now);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, clock);
         await using var connection = await db.OpenAsync();
@@ -79,7 +79,7 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Null_arguments_throw_argument_null_naming_the_parameter()
     {
-        var db = await AuditDatabase.CreateAsync(postgres);
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         await using var connection = await db.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync(Ct);
@@ -93,7 +93,7 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Null_element_throws_naming_its_index_and_inserts_nothing()
     {
-        var db = await AuditDatabase.CreateAsync(postgres);
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
 
         await using (var connection = await db.OpenAsync())
@@ -127,7 +127,7 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
     [InlineData(false, true)]
     public async Task Completed_transaction_throws_and_inserts_nothing(bool commit, bool list)
     {
-        var db = await AuditDatabase.CreateAsync(postgres);
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         await using var connection = await db.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync(Ct);
@@ -152,7 +152,7 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
     [InlineData(true)]
     public async Task Cancelled_token_throws_and_inserts_nothing(bool list)
     {
-        var db = await AuditDatabase.CreateAsync(postgres);
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         var cancelled = new CancellationToken(canceled: true);
 
@@ -171,7 +171,7 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Every_column_round_trips_and_absent_and_null_snapshots_stay_distinct()
     {
-        var db = await AuditDatabase.CreateAsync(postgres);
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         const string json = """{"b": 1, "a": [true, null, "xé"]}""";
         var full = new AuditEntry(
@@ -214,7 +214,7 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
     [InlineData(true)]
     public async Task Failed_audit_insert_rolls_back_the_business_write(bool list)
     {
-        var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         await using var connection = await db.OpenAsync();
         await ExecuteAsync(connection, $"CREATE TABLE {db.Schema}.orders (id int)");
@@ -239,7 +239,7 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Other_provider_errors_propagate_unwrapped()
     {
-        var db = await AuditDatabase.CreateAsync(postgres);
+        using var db = await AuditDatabase.CreateAsync(postgres);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         var missing = new PostgreSqlAuditTrailWriter(AuditTable.Parse($"{db.Schema}.no_such_table"), new FixedTimeProvider(Now));
         await using var connection = await db.OpenAsync();
