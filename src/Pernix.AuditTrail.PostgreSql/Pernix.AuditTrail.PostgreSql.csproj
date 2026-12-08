@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>Pernix.AuditTrail.PostgreSql</PackageId>
+    <PackageTags>$(PackageTags);postgresql</PackageTags>
+    <Description>PostgreSQL writer, query service and schema scripts for the Pernix Audit Trail: writes audit rows inside the caller's transaction.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Floors, not the CPM version. Npgsql 8.0.3 is the lowest 8.0.x without GHSA-x9vc-6hfv-hg8c. -->
+    <PackageReference Include="Npgsql" VersionOverride="8.0.3" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" VersionOverride="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pernix.AuditTrail\Pernix.AuditTrail.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pernix.AuditTrail.PostgreSql.Integration.Tests" />
+  </ItemGroup>
+
+</Project>
