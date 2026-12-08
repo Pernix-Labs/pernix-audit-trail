@@ -149,6 +149,22 @@ public sealed class RedactionPrivilegesTests(PostgreSqlFixture postgres)
         Assert.DoesNotContain("function PUBLIC ", before, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [MemberData(nameof(Setups))]
+    public async Task Mixed_case_prefix_resolves_the_folded_function_and_sequence(bool immutability, bool qualified)
+    {
+        using var db = await AuditDatabase.CreateAsync(
+            postgres, qualified: qualified, namePrefix: "Audit_Mixed", immutability: immutability, redaction: AuditDatabase.NewRedactionRoles());
+        await using var connection = await db.OpenAsync();
+        await RedactionSql.InsertAsync(db, connection, RedactionSql.At(0), "person", "1", null, """{"x": "v"}""");
+        await RedactionSql.ExecuteAsync(connection, $"SET ROLE {db.Redaction!.Value.Caller}");
+
+        Assert.Equal(1, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/x"], false));
+
+        await RedactionSql.ExecuteAsync(connection, "RESET ROLE");
+        Assert.Contains($"function owner {db.Redaction.Value.Definer}", await CatalogPrivilegesAsync(db, connection), StringComparison.Ordinal);
+    }
+
     private Task<AuditDatabase> CreateAsync(bool immutability, bool qualified) =>
         AuditDatabase.CreateAsync(
             postgres, qualified: qualified, immutability: immutability, redaction: AuditDatabase.NewRedactionRoles());

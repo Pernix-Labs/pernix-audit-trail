@@ -17,7 +17,7 @@ BEGIN
     WHERE c.oid = 'audit.audit_trail'::regclass;
 
     redact := format('%I.%I(text, text, text[], boolean, text, text, timestamptz, text, text, text, text, text, text)',
-        nsp, 'audit_trail_redact');
+        nsp, pg_catalog.lower('audit_trail_redact'));
     redact_oid := pg_catalog.to_regprocedure(redact);
     IF redact_oid IS NULL THEN
         RAISE EXCEPTION 'audit redaction privileges: % not found, apply mandatory V003 first', redact
@@ -65,6 +65,6 @@ BEGIN
 
     EXECUTE format('REVOKE ALL ON %I.%I FROM %I, %I', nsp, rel, definer, caller);
     EXECUTE format('GRANT SELECT, INSERT, UPDATE (before, after, description, comment) ON %I.%I TO %I', nsp, rel, definer);
-    EXECUTE format('GRANT USAGE ON SEQUENCE %I.%I TO %I', nsp, 'audit_trail_id_seq', definer);
+    EXECUTE format('GRANT USAGE ON SEQUENCE %I.%I TO %I', nsp, pg_catalog.lower('audit_trail_id_seq'), definer);
 END
 $do$;
