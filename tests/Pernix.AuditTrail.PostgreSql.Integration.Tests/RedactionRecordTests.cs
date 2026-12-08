@@ -65,7 +65,7 @@ public sealed class RedactionRecordTests(PostgreSqlFixture postgres)
         Assert.Equal(4, after.Count);
         Assert.Contains("\"rows\": 0, \"paths\": [\"/x\"]", after[0], StringComparison.Ordinal);
         Assert.Equal(
-            [(null, """{"$redacted": 1}""")],
+            [(null, "\"$redacted:1\"")],
             await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
     }
 
@@ -110,8 +110,8 @@ public sealed class RedactionRecordTests(PostgreSqlFixture postgres)
             await transaction.CommitAsync(Ct);
         }
 
-        Assert.Equal([(null, """{"x": {"$redacted": 1}}""")], await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
-        Assert.Equal([(null, """{"x": {"$redacted": 1}}""")], await RedactionSql.SnapshotsAsync(db, connection, "person", "2"));
+        Assert.Equal([(null, """{"x": "$redacted:1"}""")], await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
+        Assert.Equal([(null, """{"x": "$redacted:1"}""")], await RedactionSql.SnapshotsAsync(db, connection, "person", "2"));
         Assert.Equal(2, (await RecordRowsAsync(db, connection)).Count);
     }
 

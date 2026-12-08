@@ -22,7 +22,7 @@ public sealed class RedactionPathTests(PostgreSqlFixture postgres)
 
         Assert.Equal(1, rows);
         Assert.Equal(
-            [(null, await RedactionSql.JsonbAsync(connection, """{"a": {"b": {"$redacted": 1}, "c": "y"}, "arr": [{"p": {"$redacted": 1}}, {"p": {"$redacted": 2}}], "o": {"k1": {"$redacted": 1}, "k2": {"$redacted": 2}}, "list": ["l0", {"$redacted": 1}]}"""))],
+            [(null, await RedactionSql.JsonbAsync(connection, """{"a": {"b": "$redacted:1", "c": "y"}, "arr": [{"p": "$redacted:1"}, {"p": "$redacted:2"}], "o": {"k1": "$redacted:1", "k2": "$redacted:2"}, "list": ["l0", "$redacted:1"]}"""))],
             await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
     }
 
@@ -37,7 +37,7 @@ public sealed class RedactionPathTests(PostgreSqlFixture postgres)
         Assert.Equal(1, await RedactionSql.RedactAsync(db, connection, "person", "1", [""], false));
 
         Assert.Equal(
-            [("""{"$redacted": 1}""", """{"$redacted": 2}""")],
+            [("\"$redacted:1\"", "\"$redacted:2\"")],
             await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
     }
 
@@ -53,7 +53,7 @@ public sealed class RedactionPathTests(PostgreSqlFixture postgres)
         Assert.Equal(1, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/a~1b", "/m~0n"], false));
 
         Assert.Equal(
-            [(null, await RedactionSql.JsonbAsync(connection, """{"a/b": {"$redacted": 1}, "m~n": {"$redacted": 1}, "a": {"b": "keep"}, "m": "keep"}"""))],
+            [(null, await RedactionSql.JsonbAsync(connection, """{"a/b": "$redacted:1", "m~n": "$redacted:1", "a": {"b": "keep"}, "m": "keep"}"""))],
             await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
     }
 
@@ -68,7 +68,7 @@ public sealed class RedactionPathTests(PostgreSqlFixture postgres)
         Assert.Equal(1, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/list/01", "/list/-", "/list/2", "/o/01"], false));
 
         Assert.Equal(
-            [(null, await RedactionSql.JsonbAsync(connection, """{"list": ["l0", "l1"], "o": {"01": {"$redacted": 1}}}"""))],
+            [(null, await RedactionSql.JsonbAsync(connection, """{"list": ["l0", "l1"], "o": {"01": "$redacted:1"}}"""))],
             await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
     }
 
@@ -111,7 +111,7 @@ public sealed class RedactionPathTests(PostgreSqlFixture postgres)
         Assert.Equal(1, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/a", "/b", "/c", "/a/x"], false));
 
         Assert.Equal(
-            [("""{"a": null}""", """{"b": {"$redacted": 1}}"""), (null, """{"b": null}""")],
+            [("""{"a": null}""", """{"b": "$redacted:1"}"""), (null, """{"b": null}""")],
             await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
     }
 
@@ -129,8 +129,8 @@ public sealed class RedactionPathTests(PostgreSqlFixture postgres)
 
         Assert.Equal(
             [
-                (null, """{"e": {"$redacted": 1}, "n": {"$redacted": 1}}"""),
-                ("""{"e": {"$redacted": 1}, "n": {"$redacted": 1}}""", """{"e": {"$redacted": 2}, "n": {"$redacted": 2}}"""),
+                (null, """{"e": "$redacted:1", "n": "$redacted:1"}"""),
+                ("""{"e": "$redacted:1", "n": "$redacted:1"}""", """{"e": "$redacted:2", "n": "$redacted:2"}"""),
             ],
             await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
     }
@@ -141,12 +141,12 @@ public sealed class RedactionPathTests(PostgreSqlFixture postgres)
     {
         using var db = await AuditDatabase.CreateAsync(postgres, qualified: qualified, immutability: immutability);
         await using var connection = await db.OpenAsync();
-        await RedactionSql.InsertAsync(db, connection, RedactionSql.At(0), "person", "1", null, """{"a": {"$redacted": 7}, "b": {"$redacted": 9}}""");
+        await RedactionSql.InsertAsync(db, connection, RedactionSql.At(0), "person", "1", null, """{"a": "$redacted:7", "b": "$redacted:9"}""");
 
         Assert.Equal(1, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/b"], false));
 
         Assert.Equal(
-            [(null, """{"a": {"$redacted": 7}, "b": {"$redacted": 1}}""")],
+            [(null, """{"a": "$redacted:7", "b": "$redacted:1"}""")],
             await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
     }
 

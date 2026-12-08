@@ -60,13 +60,15 @@ public static class AuditTrailSchema
     /// row of one subject and returns the number of rows changed.
     /// </para>
     /// <para>
-    /// Marker: each matched present non-null value becomes the JSON object <c>{"$redacted": n}</c>. <c>n</c> is an integer
+    /// Marker: each matched present non-null value becomes the JSON string <c>"$redacted:n"</c>. <c>n</c> is an integer
     /// from 1, numbered per path as given (wildcards included) over the subject's rows in <c>(created_at, id)</c> order,
     /// <c>before</c> before <c>after</c>: the first distinct value gets 1, the next 2, and equal values (<c>jsonb</c>
     /// equality, so <c>1</c> and <c>1.0</c> are equal) share <c>n</c>. The marker carries nothing else from the value, so
     /// the field-level diff of each row keeps its changed paths, absent stays absent and JSON <c>null</c> stays
-    /// <c>null</c>. Equality of redacted values under one path stays visible within one subject. A literal
-    /// <c>{"$redacted": n}</c> in data is indistinguishable from a marker and is accepted on write.
+    /// <c>null</c>. A redacted object or array becomes a string, so changes inside it collapse into one change at its
+    /// path: its inner structure is itself personal data. Equality of redacted values under one path stays visible within
+    /// one subject. A literal string <c>"$redacted:n"</c> in data is indistinguishable from a marker and is accepted on
+    /// write.
     /// </para>
     /// <para>
     /// Reserved record shape: <c>before</c> SQL NULL and <c>after</c> a JSON object with a top-level <c>"$redaction"</c>
@@ -213,11 +215,12 @@ public static class AuditTrailSchema
     /// <c>null</c> are left as they are. <c>clear_text</c> true also sets <c>description</c> and <c>comment</c> to NULL.
     /// </para>
     /// <para>
-    /// Each matched value becomes the marker <c>{"$redacted": n}</c>, <c>n</c> an integer from 1, numbered per path in order
-    /// of first occurrence over the subject's rows. Equal values share a marker, so the field-level diff of every row keeps
-    /// the same changed paths. Caveats: equality of redacted values stays visible within one subject, a literal
-    /// <c>{"$redacted": n}</c> in data is indistinguishable from a marker, and for arrays diffed by key, use <c>*</c> and
-    /// never target the key member.
+    /// Each matched value becomes the JSON string marker <c>"$redacted:n"</c>, <c>n</c> an integer from 1, numbered per path
+    /// in order of first occurrence over the subject's rows. Equal values share a marker, so the field-level diff of every
+    /// row keeps the same changed paths, except that changes inside a redacted object or array collapse into one change at
+    /// its path. Caveats: equality of redacted values stays visible within one subject, a literal string
+    /// <c>"$redacted:n"</c> in data is indistinguishable from a marker, and for arrays diffed by key, use <c>*</c> and never
+    /// target the key member.
     /// </para>
     /// <para>
     /// Each call inserts one record row: no <c>before</c> and <c>after</c> <c>{"$redaction": {"paths": [...],

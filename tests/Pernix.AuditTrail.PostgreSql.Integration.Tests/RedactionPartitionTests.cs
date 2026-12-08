@@ -28,10 +28,10 @@ public sealed class RedactionPartitionTests(PostgreSqlFixture postgres)
         await RedactionSql.ExecuteAsync(connection, "RESET ROLE");
         Assert.Equal(
             [
-                (null, """{"x": {"$redacted": 1}}"""),
-                (null, """{"x": {"$redacted": 2}}"""),
-                (null, """{"x": {"$redacted": 3}}"""),
-                (null, """{"x": {"$redacted": 4}}"""),
+                (null, """{"x": "$redacted:1"}"""),
+                (null, """{"x": "$redacted:2"}"""),
+                (null, """{"x": "$redacted:3"}"""),
+                (null, """{"x": "$redacted:4"}"""),
             ],
             await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
         Assert.Equal(
@@ -76,7 +76,7 @@ public sealed class RedactionPartitionTests(PostgreSqlFixture postgres)
         Assert.Equal(1, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/x"], true, RedactionSql.At(3, 5)));
         await RedactionSql.ExecuteAsync(connection, "RESET ROLE");
 
-        Assert.Equal([(null, """{"x": {"$redacted": 1}}""")], await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
+        Assert.Equal([(null, """{"x": "$redacted:1"}""")], await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
         Assert.Equal(
             2L,
             await RedactionSql.ScalarAsync<long>(

@@ -191,14 +191,14 @@ BEGIN
         v_before := v_rec.r_before;
         FOR v_match IN SELECT m FROM jsonb_array_elements(v_rec.before_matches) AS m LOOP
             v_target := ARRAY(SELECT jsonb_array_elements_text(v_match -> 0));
-            v_marker := jsonb_build_object('$redacted', v_match -> 1);
+            v_marker := to_jsonb('$redacted:' || (v_match ->> 1));
             v_before := CASE WHEN cardinality(v_target) = 0 THEN v_marker ELSE jsonb_set(v_before, v_target, v_marker, false) END;
         END LOOP;
 
         v_after := v_rec.r_after;
         FOR v_match IN SELECT m FROM jsonb_array_elements(v_rec.after_matches) AS m LOOP
             v_target := ARRAY(SELECT jsonb_array_elements_text(v_match -> 0));
-            v_marker := jsonb_build_object('$redacted', v_match -> 1);
+            v_marker := to_jsonb('$redacted:' || (v_match ->> 1));
             v_after := CASE WHEN cardinality(v_target) = 0 THEN v_marker ELSE jsonb_set(v_after, v_target, v_marker, false) END;
         END LOOP;
 
@@ -241,7 +241,8 @@ $fn$
 COMMENT ON FUNCTION @sigtext@ IS
 'Redacts personal data from every row of one subject (exact subject_type and subject_id) in the caller''s transaction and returns the number of rows changed. '
 'paths are JSON Pointers into before and after: "" is the whole snapshot, ~0 and ~1 escape ~ and /, a segment * matches every member or element. '
-'Absent targets and JSON null stay as they are. Each matched value becomes {"$redacted": n}, n numbered per path from 1 in order of first occurrence, equal values share n. '
+'Absent targets and JSON null stay as they are. Each matched value becomes the JSON string "$redacted:n", n numbered per path from 1 in order of first occurrence, equal values share n. '
+'A redacted object or array becomes that string, so its inner paths collapse into one change at its own path. A literal string "$redacted:n" in data reads the same as a marker. '
 'clear_text true also sets description and comment to NULL. '
 'Each call inserts one record row: before NULL, after {"$redaction": {"paths": [...], "clear_text": ..., "rows": n}}. '
 'That shape is reserved: only this function inserts it and record rows are never redacted or cleared. '

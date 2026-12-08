@@ -89,7 +89,7 @@ public sealed class RedactionPrivilegesTests(PostgreSqlFixture postgres)
         Assert.Equal(1, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/x"], true));
 
         await RedactionSql.ExecuteAsync(connection, "RESET ROLE");
-        Assert.Equal([(null, """{"x": {"$redacted": 1}}""")], await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
+        Assert.Equal([(null, """{"x": "$redacted:1"}""")], await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
         Assert.Equal(
             0L,
             await RedactionSql.ScalarAsync<long>(connection, $"SELECT count(*) FROM {db.Table} WHERE description IS NOT NULL OR comment IS NOT NULL"));
