@@ -60,8 +60,8 @@ public sealed class PostgreSqlAuditTrailWriter : IAuditTrailWriter
     {
         ArgumentNullException.ThrowIfNull(transaction);
         ArgumentNullException.ThrowIfNull(entry);
-        var npgsqlTransaction = AsNpgsqlTransaction(transaction);
-        var connection = ConnectionOf(npgsqlTransaction);
+        var npgsqlTransaction = NpgsqlGuards.AsNpgsqlTransaction(transaction, nameof(PostgreSqlAuditTrailWriter));
+        var connection = NpgsqlGuards.ConnectionOf(npgsqlTransaction, "Append");
         NulGuard.Check(entry, nameof(entry), -1);
         ct.ThrowIfCancellationRequested();
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -85,8 +85,8 @@ public sealed class PostgreSqlAuditTrailWriter : IAuditTrailWriter
     {
         ArgumentNullException.ThrowIfNull(transaction);
         ArgumentNullException.ThrowIfNull(entries);
-        var npgsqlTransaction = AsNpgsqlTransaction(transaction);
-        var connection = ConnectionOf(npgsqlTransaction);
+        var npgsqlTransaction = NpgsqlGuards.AsNpgsqlTransaction(transaction, nameof(PostgreSqlAuditTrailWriter));
+        var connection = NpgsqlGuards.ConnectionOf(npgsqlTransaction, "Append");
         if (entries.Count == 0)
         {
             return;
@@ -156,36 +156,9 @@ public sealed class PostgreSqlAuditTrailWriter : IAuditTrailWriter
         await ExecuteAsync(batch, ct).ConfigureAwait(false);
     }
 
-    private static NpgsqlTransaction AsNpgsqlTransaction(DbTransaction transaction) =>
-        transaction as NpgsqlTransaction
-        ?? throw new InvalidOperationException(
-            $"Transaction type '{transaction.GetType().FullName}' is not supported. PostgreSqlAuditTrailWriter requires an NpgsqlTransaction.");
-
-    private static NpgsqlConnection ConnectionOf(NpgsqlTransaction transaction)
-    {
-        var connection = transaction.Connection ?? throw TransactionCompleted(null);
-
-        // Npgsql keeps Connection after completion (8.x would autocommit). IsolationLevel throws once completed.
-        try
-        {
-            _ = transaction.IsolationLevel;
-        }
-        catch (InvalidOperationException exception) when (exception is not ObjectDisposedException)
-        {
-            throw TransactionCompleted(exception);
-        }
-
-        return connection;
-    }
-
-    private static InvalidOperationException TransactionCompleted(Exception? inner) =>
-        new("The transaction is completed. Append inside an open transaction.", inner);
-
     private static NpgsqlConnection AsEnlistedConnection(DbConnection connection)
     {
-        var npgsqlConnection = connection as NpgsqlConnection
-            ?? throw new InvalidOperationException(
-                $"Connection type '{connection.GetType().FullName}' is not supported. PostgreSqlAuditTrailWriter requires an NpgsqlConnection.");
+        var npgsqlConnection = NpgsqlGuards.AsNpgsqlConnection(connection, nameof(PostgreSqlAuditTrailWriter));
 
         if (Transaction.Current is null)
         {

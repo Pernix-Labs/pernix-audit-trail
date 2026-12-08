@@ -1,0 +1,113 @@
+# Journal: 2026-12-08-postgresql-query
+run: run_2a7808d72bf1
+
+- 2026-12-08T21:49:06Z run-created — run_2a7808d72bf1
+- 2026-12-08T21:49:06Z supervised — task task_9723c6542261 dispatch ctx_d0eae219e04e
+- 2026-12-08T21:49:27Z note — architect A: terminal term_b898a70a-8f17-40f6-970c-38d7fbbba441, requirements task task_27c777cbf95a dispatch ctx_a1419df87282
+- 2026-12-08T21:52:34Z gate — ask gate_0554e4d382cf on task_27c777cbf95a (status completed): requirements approval
+- 2026-12-08T21:53:38Z gate — requirements approve (foreman): Q1-Q7 recs accepted; Q8 changed: reader interface, AuditPage, AuditRecord, direction enum in core; cursor stays in PostgreSql; Q4 doc addition
+- 2026-12-08T21:53:58Z note — requirements fold-in task task_f0f6c551bb24 dispatch ctx_90a615a36a0b on new A terminal term_dd67d257-24c2-4ebe-874c-3590969fd074 (old A terminal closed by dispose)
+- 2026-12-08T21:55:16Z gate — requirements approved (rulings folded in by task_f0f6c551bb24)
+- 2026-12-08T21:55:21Z note — design task task_cb58efd2b0cd dispatched to fresh A
+- 2026-12-08T22:02:17Z gate — ask gate_77380077ddc5 on task_cb58efd2b0cd (status completed): design approval
+- 2026-12-08T22:03:18Z gate — design approve (foreman + Pernix Architect): Q1-Q6 recs accepted; unscoped-branch PK-scan cost documented next to prefix-cost note, no partial index
+- 2026-12-08T22:03:23Z note — design fold-in task task_e76aa7d97b70 dispatched
+- 2026-12-08T22:03:51Z gate — design approved (rulings folded in by task_e76aa7d97b70)
+- 2026-12-08T22:04:02Z note — dag task task_fb545aca06f2 dispatched
+- 2026-12-08T22:07:07Z gate — ask gate_82fafd006bf8 on task_fb545aca06f2 (status completed): tasks approval
+- 2026-12-08T22:07:31Z gate — tasks approved (foreman)
+- 2026-12-08T22:07:35Z dag-materialized — 15 created, 0 replaced, 0 orphaned, 0 unchanged (map: .claude/orca-spec/runs/run_2a7808d72bf1/dag-map.json)
+- 2026-12-08T22:07:55Z note — dispatched coord 1 ctx_f7c618a96176 (spec-1), coord 4 ctx_dd3f0656c1c6 (spec-4)
+- 2026-12-08T22:08:55Z worker_done — coord 4, sha 1fc414d, NpgsqlGuards extracted, writer messages unchanged, 242 tests green
+- 2026-12-08T22:08:55Z verify-minted — coord 4 round 1, task task_65e07f4f86be
+- 2026-12-08T22:09:00Z note — coord 4 merged; verify task_65e07f4f86be dispatched
+- 2026-12-08T22:09:11Z worker_done — coord 1, sha 42c466a, direction enum + time window, 320 unit tests green
+- 2026-12-08T22:09:12Z verify-minted — coord 1 round 1, task task_312c2447c4de
+- 2026-12-08T22:09:17Z note — coord 1 merged; verify task_312c2447c4de dispatched. Note: child worktrees branch from 287065e, not this branch
+- 2026-12-08T22:09:24Z note — child worktrees from now on use --base-branch avataraps/spec-pg-query so deps' merged work is present
+- 2026-12-08T22:09:37Z verdict — coord 4 APPROVE
+- 2026-12-08T22:09:49Z verdict — coord 1 APPROVE
+- 2026-12-08T22:09:58Z note — coords 1,4 approved; dispatched coord 2 ctx_d9e13d889540, coord 5 ctx_853ae21e5868
+- 2026-12-08T22:11:07Z worker_done — coord 2, sha b80211a, AuditRecord, AuditPage, 333 unit tests green
+- 2026-12-08T22:11:07Z verify-minted — coord 2 round 1, task task_d52b0c167aa3
+- 2026-12-08T22:11:12Z note — coord 2 merged; verify task_d52b0c167aa3 dispatched
+- 2026-12-08T22:11:42Z verdict — coord 2 APPROVE
+- 2026-12-08T22:11:53Z worker_done — coord 5, sha 528a9f0, FilterText, SubjectIdRange, 76 tests green
+- 2026-12-08T22:11:53Z verify-minted — coord 5 round 1, task task_04b00b963f5f
+- 2026-12-08T22:12:04Z note — coord 2 approved; coord 5 merged, verify ctx_67016c882606; coord 3 dispatched ctx_082a458a44c3
+- 2026-12-08T22:12:40Z verdict — coord 5 APPROVE
+- 2026-12-08T22:12:40Z note — coord 5 nit for closeout review: raw invisible U+E000/U+D7FF/U+FFFF literals in SubjectIdRange.cs and tests, use \u escapes
+- 2026-12-08T22:12:45Z note — coord 6 dispatched ctx_5f0da0e8214d
+- 2026-12-08T22:13:14Z worker_done — coord 3, sha 3424f1b, IAuditTrailReader; limits described as provider-defined in core docs
+- 2026-12-08T22:13:14Z verify-minted — coord 3 round 1, task task_586f86e53576
+- 2026-12-08T22:13:21Z note — coord 3 merged; verify task_586f86e53576 dispatched
+- 2026-12-08T22:13:54Z verdict — coord 3 APPROVE
+- 2026-12-08T22:13:59Z note — coord 3 approved; coord 7 dispatched ctx_61b449d74f6d
+- 2026-12-08T22:15:25Z worker_done — coord 6, sha 16d6a0b, cursor codec, 41 tests green
+- 2026-12-08T22:15:25Z verify-minted — coord 6 round 1, task task_81537a7dacbd
+- 2026-12-08T22:15:30Z note — coord 6 merged; verify task_81537a7dacbd dispatched
+- 2026-12-08T22:15:59Z worker_done — coord 7, sha c871ae9, ReaderSql 20 texts, 9 tests green; SQL validity proven later
+- 2026-12-08T22:15:59Z verify-minted — coord 7 round 1, task task_2aa69f4e6e33
+- 2026-12-08T22:16:04Z note — coord 7 merged; verify task_2aa69f4e6e33 dispatched
+- 2026-12-08T22:16:22Z rework-minted — coord 6 round 1, task task_0a9a782eeba4
+- 2026-12-08T22:16:28Z note — coord 6 REJECT: trim 4 non-XML comment lines (commit rule); rework task_0a9a782eeba4 dispatched
+- 2026-12-08T22:16:42Z verdict — coord 7 APPROVE
+- 2026-12-08T22:16:51Z note — coord 7 approved; coord 8 dispatched (coord 6 rework is comment-only in AuditCursor.cs, not in coord 8 files)
+- 2026-12-08T22:17:03Z worker_done — coord 6, sha 0ae5e16, rework 1: trimmed 4 non-XML comments
+- 2026-12-08T22:17:04Z verify-minted — coord 6 round 2, task task_9494ab62bc08
+- 2026-12-08T22:17:10Z note — coord 6 rework merged (0ae5e16); verify task_9494ab62bc08 dispatched
+- 2026-12-08T22:17:47Z verdict — coord 6 APPROVE
+- 2026-12-08T22:21:16Z worker_done — coord 8, sha 69b7df9, reader; smoke-tested all reads; 704 tests green; tasks 10-13 must assert SQL NULL jsonb -> absent
+- 2026-12-08T22:21:17Z verify-minted — coord 8 round 1, task task_18e8c769f7ed
+- 2026-12-08T22:21:23Z note — coord 8 merged; verify task_18e8c769f7ed dispatched
+- 2026-12-08T22:22:27Z rework-minted — coord 8 round 1, task task_59d0a1ad4690
+- 2026-12-08T22:22:37Z note — coord 8 REJECT (2 non-XML comments, commit rule); rework task_59d0a1ad4690 + coord 9 dispatched; coord 10 held until rework merged (shares reader file)
+- 2026-12-08T22:23:15Z worker_done — coord 8, sha 8096354, rework 1: comments removed, AbsentJson field
+- 2026-12-08T22:23:16Z verify-minted — coord 8 round 2, task task_d4b165860528
+- 2026-12-08T22:23:22Z note — coord 8 rework merged (8096354); verify task_d4b165860528 dispatched
+- 2026-12-08T22:23:54Z worker_done — coord 9, sha 960c62e, reader DI, 717 tests green
+- 2026-12-08T22:23:54Z verify-minted — coord 9 round 1, task task_fc11eb6aa473
+- 2026-12-08T22:24:00Z note — coord 9 merged (token used, XML docs only); verify task_fc11eb6aa473 dispatched
+- 2026-12-08T22:24:11Z verdict — coord 8 APPROVE
+- 2026-12-08T22:24:15Z note — coord 8 approved; coord 10 dispatched
+- 2026-12-08T22:24:35Z verdict — coord 9 APPROVE
+- 2026-12-08T22:28:37Z worker_done — coord 10, sha 50c9532, 50 read tests, 433 integration green, no defect
+- 2026-12-08T22:28:37Z verify-minted — coord 10 round 1, task task_849a6aab3e13
+- 2026-12-08T22:28:47Z note — coord 10 merged; verify task_849a6aab3e13 + coord 11 dispatched
+- 2026-12-08T22:29:37Z verdict — coord 10 APPROVE
+- 2026-12-08T22:30:51Z worker_done — coord 11, sha 8b5b7c5, 25 prefix/scope tests, 458 green, no defect
+- 2026-12-08T22:30:51Z verify-minted — coord 11 round 1, task task_bfb15618b627
+- 2026-12-08T22:31:00Z note — coord 11 merged; verify task_bfb15618b627 + coord 12 dispatched
+- 2026-12-08T22:31:32Z verdict — coord 11 APPROVE
+- 2026-12-08T22:34:00Z worker_done — coord 12, sha 778df9c, 91 paging/cursor tests, 549 green, no defect
+- 2026-12-08T22:34:00Z verify-minted — coord 12 round 1, task task_6e5e8ac9a5bf
+- 2026-12-08T22:34:11Z note — coord 12 merged; verify task_6e5e8ac9a5bf + coord 13 dispatched
+- 2026-12-08T22:34:59Z verdict — coord 12 APPROVE
+- 2026-12-08T22:35:57Z worker_done — coord 13, sha 3cd039c, 49 guard tests, 932 green, no defect
+- 2026-12-08T22:35:57Z verify-minted — coord 13 round 1, task task_4f4dcadb5425
+- 2026-12-08T22:36:07Z note — coord 13 merged; verify task_4f4dcadb5425 + coord 14 dispatched
+- 2026-12-08T22:36:50Z verdict — coord 13 APPROVE
+- 2026-12-08T22:36:50Z note — coord 13 nits for closeout review: 3 transaction guard cases lack no-send proof; BySubject NUL test covers id only, not type
+- 2026-12-08T22:43:41Z note — coord 14 question: F1 redundant created_at bound on next pages (approved); F2 prefix generic next-page plan used subject_type_idx, ruled O1 OFFSET 0 fence to keep subject_idx per Req 6 AC7 (coordinator, within approved reqs)
+- 2026-12-08T22:49:51Z worker_done — coord 14, sha a44ea3a, plan tests; ReaderSql: redundant created_at bound + OFFSET 0 prefix fence; 605 green
+- 2026-12-08T22:49:52Z verify-minted — coord 14 round 1, task task_5792e8471fcd
+- 2026-12-08T22:49:56Z note — coord 14 merged; verify task_5792e8471fcd dispatched
+- 2026-12-08T22:51:46Z verdict — coord 14 APPROVE
+- 2026-12-08T22:51:46Z note — coord 14 verifier REJECT(scope) overridden to APPROVE: ReaderSqlTests edits were ordered in coordinator reply msg_3685e037bbda. design.md:173 and :186-191 drift from ReaderSql -> design revision
+- 2026-12-08T22:52:04Z note — design.md -> draft for SQL sync (task_c46cd70ac482); coord 15 package verification dispatched (read-only, current worktree)
+- 2026-12-08T22:53:00Z gate — ask gate_991953aa50af on task_c46cd70ac482 (status completed): design re-approval after SQL sync
+- 2026-12-08T22:53:16Z gate — design re-approved (foreman): D12, D13 internal SQL within reqs; directive: keep a code comment on the OFFSET 0 fence explaining why it must stay
+- 2026-12-08T22:53:42Z note — one-off fence comment worker task_264f8785bc8f ctx_aa3e4f43ec3e (spec-fence) per foreman directive
+- 2026-12-08T22:54:10Z worker_done — coord 15, sha 469e812, all green; F1 grep false positive (XML doc mentions Prepare) accepted; G-1 Req1 AC5 concurrency by inspection (readonly state only) accepted
+- 2026-12-08T22:54:10Z verify-minted — coord 15 round 1, task task_4d64ed9b02a9
+- 2026-12-08T22:54:10Z note — coord 15 findings ruled: F1 false positive, no change; G-1 concurrency covered by inspection (reader holds only readonly Table + readonly string[]), no test added
+- 2026-12-08T22:54:31Z note — fence comment merged 294ee17 (no override token)
+- 2026-12-08T22:55:21Z verdict — coord 15 APPROVE
+- 2026-12-08T22:55:32Z note — all 15 coords approved; closeout task task_727245b67993 dispatched (shared docs excluded)
+- 2026-12-08T22:56:34Z gate — ask gate_ebb2bc3a23d2 on task_727245b67993 (status completed): README status line (shared file)
+- 2026-12-08T22:56:38Z closeout — closeout worker d6ee24c (2 stale refs); README change pending ask msg_824c401c3811
+- 2026-12-08T22:56:56Z gate — README status line approved (foreman) incl. core wording; rebase on origin/main first (P5 merged #6), keep its EF wording
+- 2026-12-08T22:58:33Z note — independent review: no defects; nits -> rework (escape raw Unicode literals, move AbsentJson to fields (it is the SQL NULL fix, keep), scope-set NULL-branch tie paging test, BySubject NUL in subject type test); skipped: Build array alloc, guard order, hash case, forged cursor, MARS
+- 2026-12-08T22:58:58Z note — rebased on origin/main (P5 #6); review-fix + README worker task_839be651a82e ctx_923e3a9bf39b
+- 2026-12-08T23:02:28Z note — review fixes ca03a26, README 7ed9a87, escape d543c08; all suites green (unit 333, pg 609, ef 117)
+- 2026-12-08T23:03:03Z gate — ask gate_ba0450e0a443 on task_727245b67993 (status completed): PR #7 verdict

@@ -1,0 +1,264 @@
+using System.Text.Json;
+using Npgsql;
+using NpgsqlTypes;
+using Xunit;
+using static Pernix.AuditTrail.PostgreSql.Integration.Tests.ReaderSeed;
+using static Pernix.AuditTrail.PostgreSql.ReaderSql;
+
+namespace Pernix.AuditTrail.PostgreSql.Integration.Tests;
+
+// Asserts index family, seq-scan absence and sort absence only, never costs or node order (R2).
+public sealed class ReadPlanTests(ReadPlanTests.SeededDatabase seeded) : IClassFixture<ReadPlanTests.SeededDatabase>
+{
+    private const string BusyType = "busy";
+    private const string SubjectType = "type5";
+    private const string SubjectId = "c1/1";
+    private const string Prefix = "c1";
+    private const char Separator = '/';
+    private const int Limit = 11;
+
+    private static readonly string[] Scopes = ["tenant1", "tenant2", "tenant5"];
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public static TheoryData<string> ReadData => ["subject", "subjectType", "prefix", "scopes", "scopesUnscoped"];
+
+    [Theory]
+    [MemberData(nameof(ReadData))]
+    public async Task Every_plan_uses_only_the_read_index_family(string read)
+    {
+        var db = seeded.Database;
+        var shape = ShapeOf(read);
+        var allowed = await AllowedIndexesAsync(db, shape);
+        var texts = Build(db.Table.ToString());
+        await using var connection = await db.OpenAsync();
+
+        foreach (var direction in Directions)
+        {
+            foreach (var page in new[] { Page.First, Page.Next })
+            {
+                var sql = texts[Index(shape, direction, page)];
+                foreach (var generic in new[] { false, true })
+                {
+                    var plan = await ExplainAsync(connection, shape, direction, page, sql, generic);
+                    var nodes = Nodes(plan).ToList();
+                    var label = $"{read} {direction} {page} {(generic ? "generic" : "custom")}";
+
+                    var indexes = nodes.Where(n => n.TryGetProperty("Index Name", out _)).Select(n => n.GetProperty("Index Name").GetString()).ToList();
+                    Assert.True(indexes.Count > 0, $"{label}: no index scan");
+                    Assert.All(indexes, name => Assert.True(allowed.Contains(name!), $"{label}: {name} is not a child of the read index"));
+                    Assert.False(nodes.Any(n => Type(n) == "Seq Scan"), $"{label}: seq scan");
+                    if (page == Page.Next && !generic)
+                    {
+                        Assert.False(nodes.Any(n => Relation(n) == ReadSide(db, direction)), $"{label}: read-side partition not pruned");
+                    }
+
+                    if (shape is Shape.Subject or Shape.SubjectType)
+                    {
+                        Assert.False(nodes.Any(n => Type(n) is "Sort" or "Incremental Sort"), $"{label}: sort");
+                        if (page == Page.Next)
+                        {
+                            var conditions = nodes.Where(n => n.TryGetProperty("Index Cond", out _)).Select(n => n.GetProperty("Index Cond").GetString()).ToList();
+                            Assert.True(conditions.Count > 0 && conditions.All(c => c!.Contains("ROW(created_at, id)", StringComparison.Ordinal)),
+                                $"{label}: row comparison is not an index condition");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Every_probe_matches_more_than_one_page_in_each_partition()
+    {
+        var db = seeded.Database;
+        var reader = new PostgreSqlAuditTrailReader(db.Table);
+        await using var connection = await db.OpenAsync();
+        var months = new[] { SeededDatabase.Window.From, SeededDatabase.Window.From.AddMonths(1) };
+
+        foreach (var from in months)
+        {
+            var window = new AuditTimeWindow(from, from.AddMonths(1));
+            AuditPage[] pages =
+            [
+                await reader.BySubjectAsync(connection, null, new AuditSubject(BusyType, SubjectId), window, AuditReadDirection.NewestFirst, Limit - 1, null, Ct),
+                await reader.BySubjectTypeAsync(connection, null, SubjectType, window, AuditReadDirection.NewestFirst, Limit - 1, null, Ct),
+                await reader.BySubjectIdPrefixAsync(connection, null, SubjectType, Prefix, Separator, window, AuditReadDirection.NewestFirst, Limit - 1, null, Ct),
+                await reader.ByScopesAsync(connection, null, Scopes, true, window, AuditReadDirection.NewestFirst, Limit - 1, null, Ct),
+            ];
+
+            Assert.All(pages, p => Assert.NotNull(p.NextCursor));
+        }
+    }
+
+    private static Shape ShapeOf(string read) => read switch
+    {
+        "subject" => Shape.Subject,
+        "subjectType" => Shape.SubjectType,
+        "prefix" => Shape.Prefix,
+        "scopes" => Shape.Scopes,
+        _ => Shape.ScopesUnscoped,
+    };
+
+    // Child index names are generated by PostgreSQL, so they are resolved from the parent index (F10).
+    private static async Task<HashSet<string>> AllowedIndexesAsync(AuditDatabase db, Shape shape)
+    {
+        string[] parents = shape switch
+        {
+            Shape.Subject or Shape.Prefix => ["subject_idx"],
+            Shape.SubjectType => ["subject_type_idx"],
+            Shape.Scopes => ["scope_idx"],
+            _ => ["scope_idx", "pkey"],
+        };
+
+        await using var connection = await db.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid WHERE i.inhparent = ANY($1::regclass[])",
+            connection);
+        command.Parameters.Add(new NpgsqlParameter<string[]>
+        {
+            NpgsqlDbType = NpgsqlDbType.Array | NpgsqlDbType.Text,
+            TypedValue = [.. parents.Select(db.Object)],
+        });
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        await using var reader = await command.ExecuteReaderAsync(Ct);
+        while (await reader.ReadAsync(Ct))
+        {
+            names.Add(reader.GetString(0));
+        }
+
+        Assert.Equal(parents.Length * SeededDatabase.Partitions, names.Count);
+        return names;
+    }
+
+    private static async Task<JsonElement> ExplainAsync(NpgsqlConnection connection, Shape shape, AuditReadDirection direction, Page page, string sql, bool generic)
+    {
+        string json;
+        if (generic)
+        {
+            // Bound values would make the plan custom, so GENERIC_PLAN runs without them through dynamic SQL.
+            await using var explain = new NpgsqlCommand(
+                "DO $do$ DECLARE p text; BEGIN EXECUTE 'EXPLAIN (GENERIC_PLAN, FORMAT JSON) ' || $q$" + sql + "$q$ INTO p;"
+                + " PERFORM set_config('pernix.plan', p, false); END $do$",
+                connection);
+            await explain.ExecuteNonQueryAsync(Ct);
+            await using var read = new NpgsqlCommand("SELECT current_setting('pernix.plan')", connection);
+            json = (string)(await read.ExecuteScalarAsync(Ct))!;
+        }
+        else
+        {
+            await using var explain = new NpgsqlCommand("EXPLAIN (FORMAT JSON) " + sql, connection);
+            AddParameters(explain.Parameters, shape, direction, page);
+            json = (string)(await explain.ExecuteScalarAsync(Ct))!;
+        }
+
+        using var document = JsonDocument.Parse(json);
+        return document.RootElement[0].GetProperty("Plan").Clone();
+    }
+
+    private static void AddParameters(NpgsqlParameterCollection parameters, Shape shape, AuditReadDirection direction, Page page)
+    {
+        switch (shape)
+        {
+            case Shape.Subject:
+                parameters.Add(Text(BusyType));
+                parameters.Add(Text(SubjectId));
+                break;
+            case Shape.SubjectType:
+                parameters.Add(Text(SubjectType));
+                break;
+            case Shape.Prefix:
+                var (lower, upper) = SubjectIdRange.For(Prefix, Separator);
+                parameters.Add(Text(SubjectType));
+                parameters.Add(Text(Prefix));
+                parameters.Add(Text(lower));
+                parameters.Add(Text(upper));
+                break;
+            default:
+                parameters.Add(new NpgsqlParameter<string[]> { NpgsqlDbType = NpgsqlDbType.Array | NpgsqlDbType.Text, TypedValue = Scopes });
+                break;
+        }
+
+        parameters.Add(Timestamp(SeededDatabase.Window.From.UtcDateTime));
+        parameters.Add(Timestamp(SeededDatabase.Window.To.UtcDateTime));
+        if (page == Page.Next)
+        {
+            parameters.Add(Timestamp(SeededDatabase.Keyset(direction).UtcDateTime));
+            parameters.Add(new NpgsqlParameter<long> { NpgsqlDbType = NpgsqlDbType.Bigint, TypedValue = SeededDatabase.Rows / 2 });
+        }
+
+        parameters.Add(new NpgsqlParameter<int> { NpgsqlDbType = NpgsqlDbType.Integer, TypedValue = Limit });
+    }
+
+    private static NpgsqlParameter<string> Text(string value) => new() { NpgsqlDbType = NpgsqlDbType.Text, TypedValue = value };
+
+    private static NpgsqlParameter<DateTime> Timestamp(DateTime utc) => new() { NpgsqlDbType = NpgsqlDbType.TimestampTz, TypedValue = utc };
+
+    // The redundant created_at bound prunes the partition on the read side of the keyset.
+    private static string ReadSide(AuditDatabase db, AuditReadDirection direction) =>
+        $"{db.Table.Name}_{SeededDatabase.Keyset(direction).AddMonths(direction == AuditReadDirection.NewestFirst ? 1 : -1):yyyy_MM}";
+
+    private static string? Relation(JsonElement node) =>
+        node.TryGetProperty("Relation Name", out var name) ? name.GetString() : null;
+
+    private static string? Type(JsonElement node) => node.GetProperty("Node Type").GetString();
+
+    private static IEnumerable<JsonElement> Nodes(JsonElement node)
+    {
+        yield return node;
+        if (node.TryGetProperty("Plans", out var children))
+        {
+            foreach (var child in children.EnumerateArray().SelectMany(Nodes))
+            {
+                yield return child;
+            }
+        }
+    }
+
+    // Sized like the design probe: smaller or uniform data lets the planner prefer other indexes or a sort.
+    public sealed class SeededDatabase(PostgreSqlFixture postgres) : IAsyncLifetime
+    {
+        public const int Partitions = 2;
+        public const int Rows = 200_000;
+        private const int BatchSize = 500;
+
+        private static readonly DateTimeOffset MonthStart = MidMonth().AddDays(-14).AddHours(-12);
+
+        public static AuditTimeWindow Window { get; } = new(MonthStart, MonthStart.AddMonths(Partitions));
+
+        public static DateTimeOffset Keyset(AuditReadDirection direction) =>
+            direction == AuditReadDirection.NewestFirst ? MonthStart.AddDays(20) : MonthStart.AddMonths(1).AddDays(10);
+
+        internal AuditDatabase Database { get; private set; } = null!;
+
+        public async ValueTask InitializeAsync()
+        {
+            Database = await AuditDatabase.CreateAsync(postgres, monthsAhead: Partitions - 1);
+            const int batches = Rows / BatchSize;
+            for (var b = 0; b < batches; b++)
+            {
+                var month = b % Partitions;
+                var at = MonthStart.AddMonths(month).AddMinutes(b / Partitions * 200 + 1);
+                var entries = Enumerable.Range(b * BatchSize, BatchSize).Select(Row).ToList();
+                await WriteBatchAsync(Database, at, entries);
+            }
+
+            await using var connection = await Database.OpenAsync();
+            await using var command = new NpgsqlCommand($"ANALYZE {Database.Table}", connection);
+            await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Database?.Dispose();
+            return ValueTask.CompletedTask;
+        }
+
+        // The busy subject sits in a common type: the planner multiplies type and id selectivity.
+        private static AuditEntry Row(int i) => Entry(
+            i % 10 < 3 ? BusyType : $"type{i % 40}",
+            i % 30 == 2 ? SubjectId : $"c{i % 97}/{i}",
+            $"r{i}",
+            scope: i % 10 == 0 ? null : $"tenant{i % 37}");
+    }
+}
