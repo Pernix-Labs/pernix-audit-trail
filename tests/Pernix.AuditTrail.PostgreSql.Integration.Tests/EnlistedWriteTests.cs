@@ -187,6 +187,33 @@ public sealed class EnlistedWriteTests(PostgreSqlFixture postgres)
         Assert.Empty(await SubjectIdsAsync(db));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Other_provider_errors_propagate_unwrapped(bool list)
+    {
+        using var db = await AuditDatabase.CreateAsync(postgres);
+        var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
+        await using (var setup = await db.OpenAsync())
+        {
+            await ExecuteAsync(setup, $"ALTER TABLE {db.Table} ADD CONSTRAINT adopter_action_check CHECK (action <> 'forbidden')");
+        }
+
+        var forbidden = new AuditEntry(new AuditSubject("order", "1"), "forbidden", new AuditActor("u1"), 1);
+
+        using (Scope())
+        await using (var connection = await db.OpenAsync())
+        {
+            var ex = await Assert.ThrowsAsync<PostgresException>(() => list
+                ? writer.AppendEnlistedAsync(connection, [Entry("ok"), forbidden], Ct)
+                : writer.AppendEnlistedAsync(connection, forbidden, Ct));
+            Assert.Equal(PostgresErrorCodes.CheckViolation, ex.SqlState);
+            Assert.Equal("adopter_action_check", ex.ConstraintName);
+        }
+
+        Assert.Empty(await SubjectIdsAsync(db));
+    }
+
     private static TransactionScope Scope() => new(TransactionScopeAsyncFlowOption.Enabled);
 
     private static DateTimeOffset MidMonth(DateTimeOffset now) =>
