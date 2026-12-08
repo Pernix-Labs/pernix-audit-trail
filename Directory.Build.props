@@ -19,6 +19,6 @@
     <PackageProjectUrl>https://github.com/Pernix-Labs/pernix-audit-trail</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Pernix-Labs/pernix-audit-trail</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>audit;audit-trail;audit-log;postgresql;entity-framework-core</PackageTags>
+    <PackageTags>audit;audit-trail;audit-log</PackageTags>
   </PropertyGroup>
 </Project>

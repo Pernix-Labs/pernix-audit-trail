@@ -4,6 +4,7 @@
     <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Pernix.AuditTrail.PostgreSql</PackageId>
+    <PackageTags>$(PackageTags);postgresql</PackageTags>
     <Description>PostgreSQL writer, query service and schema scripts for the Pernix Audit Trail: writes audit rows inside the caller's transaction.</Description>
   </PropertyGroup>
 

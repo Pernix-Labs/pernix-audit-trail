@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-08
-**Deciders:** owner
+**Deciders:** foreman, within the Pernix Architect direction (pernix-architecture/blocks/audit-trail.md)
 **Related:** `pernix-architecture/PRINCIPLES.md`, `pernix-architecture/blocks/audit-trail.md`, `pernix-architecture/blocks/ci.md`, `pernix-architecture/adr/0001-transactional-row-writer-pattern.md`, `pernix-outbox-relay/docs/adr/0013-adopt-pernix-ci-and-tag-only-versions.md`
 
 ## Context

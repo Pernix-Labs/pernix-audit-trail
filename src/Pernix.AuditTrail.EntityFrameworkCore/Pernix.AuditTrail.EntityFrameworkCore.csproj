@@ -4,6 +4,7 @@
     <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Pernix.AuditTrail.EntityFrameworkCore</PackageId>
+    <PackageTags>$(PackageTags);entity-framework-core</PackageTags>
     <Description>Entity Framework Core add-on for the Pernix Audit Trail: queues audit entries on a DbContext and writes them at commit of the context's transaction.</Description>
     <!-- Pinning would pack CPM test-project versions as nuspec dependencies. -->
     <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
