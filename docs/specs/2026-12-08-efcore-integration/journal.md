@@ -11,3 +11,14 @@ run: run_2a120013e4df
 - 2026-12-08T22:02:24Z note — design.md approved with Q1-Q3 rulings; requirements.md re-approved after Req 1 AC5 and Req 4 AC8 citation edits
 - 2026-12-08T22:04:38Z gate — ask gate_667f1298aa4e on task_f21559164c85 (status completed): approve tasks.md
 - 2026-12-08T22:04:57Z gate — tasks.md approve; reminders: bypass-gap XML docs cite ADR 0001 point 4 clarification; copy outbox tests, never edit outbox repo
+- 2026-12-08T22:05:03Z dag-materialized — 6 created, 0 replaced, 0 orphaned, 0 unchanged (map: .claude/orca-spec/runs/run_2a120013e4df/dag-map.json)
+- 2026-12-08T22:07:03Z worker_done — coord 1, sha c171d06, exception, reason, errors, log, probe; 20 tests green
+- 2026-12-08T22:07:03Z verify-minted — coord 1 round 1, task task_69bf0d5c8121
+- 2026-12-08T22:07:42Z verdict — coord 1 APPROVE
+- 2026-12-08T22:09:50Z worker_done — coord 2, sha dcc2f46, harness + pins green; F8 UseTransaction deviation; Npgsql keeps Connection after commit (probe deviation)
+- 2026-12-08T22:09:51Z verify-minted — coord 2 round 1, task task_0968417b6b56
+- 2026-12-08T22:10:06Z gate — ask gate_314ebaaa3e01 on task_1f84c3abc070 (status pending): bypass probe replacement after Npgsql pin deviation
+- 2026-12-08T22:10:25Z gate — probe O1 approved: IsCompleted = Connection null OR IsolationLevel throws IOE/ODE; reword Req 4 AC7 and design DbTransactionState/R1; fix in T5; F8 no-rebind noted
+- 2026-12-08T22:11:11Z verdict — coord 2 APPROVE
+- 2026-12-08T22:11:34Z note — docs re-approved after probe/F8 revision (6dea23b)
+- 2026-12-08T22:11:36Z dag-materialized — 0 created, 2 replaced, 0 orphaned, 4 unchanged (map: .claude/orca-spec/runs/run_2a120013e4df/dag-map.json)
