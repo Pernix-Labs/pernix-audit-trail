@@ -23,6 +23,7 @@
     <EmbeddedResource Include="Sql\Mandatory\*.sql" LogicalName="Pernix.AuditTrail.PostgreSql.Sql.Mandatory.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Sql\Immutability\*.sql" LogicalName="Pernix.AuditTrail.PostgreSql.Sql.Immutability.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Sql\Privileges\*.sql" LogicalName="Pernix.AuditTrail.PostgreSql.Sql.Privileges.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Sql\RedactionPrivileges\*.sql" LogicalName="Pernix.AuditTrail.PostgreSql.Sql.RedactionPrivileges.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

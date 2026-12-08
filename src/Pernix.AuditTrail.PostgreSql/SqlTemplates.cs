@@ -19,20 +19,24 @@ internal static partial class SqlTemplates
 
     internal static readonly string Privileges = LoadSingle("Privileges");
 
+    internal static readonly string RedactionPrivileges = LoadSingle("RedactionPrivileges");
+
     // Longest "_..." tail after a name token, "_partition_headroom" (19) in V002.
     internal static readonly int LongestSuffix = ComputeLongestSuffix();
 
     internal static readonly int MaxPrefixBytes = MaxIdentifierBytes - LongestSuffix;
 
     // One pass for all tokens: a second pass would rescan inserted table text that contains a token.
-    internal static string Render(string template, string? schema, string table, string prefix, string? role)
+    internal static string Render(string template, string? schema, string table, string prefix, RoleNames roles)
     {
         var schemaText = schema is null ? string.Empty : schema + ".";
         var nameText = prefix + "_";
         return TokenRegex().Replace(template, match =>
             match.Groups["schema"].Success ? schemaText
             : match.Groups["name"].Success ? nameText
-            : match.Groups["role"].Success ? role ?? match.Value
+            : match.Groups["role"].Success ? roles.App ?? match.Value
+            : match.Groups["definer"].Success ? roles.Definer ?? match.Value
+            : match.Groups["caller"].Success ? roles.Caller ?? match.Value
             : table);
     }
 
@@ -129,14 +133,16 @@ internal static partial class SqlTemplates
         }
 
         yield return Privileges;
+        yield return RedactionPrivileges;
     }
 
     private static bool IsIdentifierChar(char c) => char.IsAsciiLetterOrDigit(c) || c == '_' || c == '$';
 
-    // Schema token "audit_schema.", role token "audit_app_role", name token "audit_trail_" (group "name"), or table
+    // Schema token "audit_schema.", role tokens "audit_app_role", "audit_redaction_definer" and "audit_redaction_caller"
+    // as whole words, name token "audit_trail_" (group "name"), or table
     // token "audit_trail" as a whole word. "x_audit_trail" never matches.
     [GeneratedRegex(
-        @"(?<![A-Za-z0-9_$])(?:(?<schema>audit_schema\.)|(?<role>audit_app_role)(?![A-Za-z0-9_$])|audit_trail(?:(?<name>_)|(?![A-Za-z0-9_$])))",
+        @"(?<![A-Za-z0-9_$])(?:(?<schema>audit_schema\.)|(?<role>audit_app_role)(?![A-Za-z0-9_$])|(?<definer>audit_redaction_definer)(?![A-Za-z0-9_$])|(?<caller>audit_redaction_caller)(?![A-Za-z0-9_$])|audit_trail(?:(?<name>_)|(?![A-Za-z0-9_$])))",
         RegexOptions.CultureInvariant)]
     private static partial Regex TokenRegex();
 
@@ -146,4 +152,7 @@ internal static partial class SqlTemplates
 
     [GeneratedRegex(@"^V(\d{3})__(.+)\.sql$", RegexOptions.CultureInvariant)]
     private static partial Regex ScriptFileRegex();
+
+    // Role names for the role tokens. A null name leaves its token in place.
+    internal readonly record struct RoleNames(string? App = null, string? Definer = null, string? Caller = null);
 }
