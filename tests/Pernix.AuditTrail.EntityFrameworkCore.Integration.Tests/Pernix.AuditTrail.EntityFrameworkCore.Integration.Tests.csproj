@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Pernix.AuditTrail.EntityFrameworkCore\Pernix.AuditTrail.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\Pernix.AuditTrail.PostgreSql\Pernix.AuditTrail.PostgreSql.csproj" />
   </ItemGroup>
 
 </Project>
