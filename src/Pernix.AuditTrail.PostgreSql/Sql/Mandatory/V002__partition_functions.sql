@@ -22,7 +22,7 @@ DECLARE
     months integer := 0;
     m timestamptz := date_trunc('month', now()) + interval '1 month';
 BEGIN
-    WHILE audit_schema.audit_trail_month_covered(m) LOOP
+    WHILE months < 1200 AND audit_schema.audit_trail_month_covered(m) LOOP
         months := months + 1;
         m := m + interval '1 month';
     END LOOP;

@@ -104,7 +104,10 @@ public sealed class PostgreSqlAuditTrailWriter : IAuditTrailWriter
     /// <inheritdoc/>
     /// <remarks>
     /// Write-order rule: call this after the business writes of the same scope. The writer never opens or enlists the
-    /// connection, and never completes the scope. Guards run before anything is sent.
+    /// connection, and never completes the scope. Open <paramref name="connection"/> inside the ambient
+    /// <see cref="TransactionScope"/> with <c>Enlist=true</c> (the Npgsql default). A connection opened outside the scope or
+    /// with <c>Enlist=false</c> is not enlisted: the audit row commits on its own and is not rolled back with the business
+    /// write. Guards run before anything is sent.
     /// </remarks>
     /// <exception cref="AuditNulCharacterException">A text field or snapshot of <paramref name="entry"/> holds U+0000.</exception>
     /// <exception cref="AuditPartitionMissingException">No partition covers <c>created_at</c>. The transaction cannot commit.</exception>
@@ -125,7 +128,10 @@ public sealed class PostgreSqlAuditTrailWriter : IAuditTrailWriter
     /// <inheritdoc/>
     /// <remarks>
     /// Write-order rule: call this after the business writes of the same scope. The writer never opens or enlists the
-    /// connection, and never completes the scope. Rows go as one <see cref="NpgsqlBatch"/>, share one <c>created_at</c> and get ascending <c>id</c> in
+    /// connection, and never completes the scope. Open <paramref name="connection"/> inside the ambient
+    /// <see cref="TransactionScope"/> with <c>Enlist=true</c> (the Npgsql default). A connection opened outside the scope or
+    /// with <c>Enlist=false</c> is not enlisted: the audit row commits on its own and is not rolled back with the business
+    /// write. Rows go as one <see cref="NpgsqlBatch"/>, share one <c>created_at</c> and get ascending <c>id</c> in
     /// list order. Every entry is checked before anything is sent: one bad entry sends no row.
     /// </remarks>
     /// <exception cref="ArgumentException">An element of <paramref name="entries"/> is null.</exception>

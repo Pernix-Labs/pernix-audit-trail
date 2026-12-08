@@ -57,6 +57,19 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
+    public async Task Headroom_stops_at_1200_for_a_partition_to_infinity()
+    {
+        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);
+        await using var connection = await db.OpenAsync();
+        var month = await CurrentUtcMonthAsync(connection);
+        await ExecuteAsync(
+            connection,
+            $"CREATE TABLE {db.Schema}.adopter PARTITION OF {db.Table} FOR VALUES FROM ('{month.AddMonths(1):yyyy-MM-dd}T00:00:00Z') TO ('infinity')");
+
+        Assert.Equal(1200, await HeadroomAsync(db, connection));
+    }
+
+    [Fact]
     public async Task Headroom_is_0_before_the_helper_and_n_after()
     {
         using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);

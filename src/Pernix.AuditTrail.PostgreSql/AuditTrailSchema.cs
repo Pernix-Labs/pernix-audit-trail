@@ -49,7 +49,8 @@ public static class AuditTrailSchema
     /// </para>
     /// <para>
     /// <c>&lt;prefix&gt;_partition_headroom()</c> is read-only. Alert when it drops below the months you keep ahead: a missing
-    /// partition fails every insert for that month (see <see cref="AuditTrailSchema"/>).
+    /// partition fails every insert for that month (see <see cref="AuditTrailSchema"/>). It counts at most 1200 months and
+    /// returns 1200 when coverage goes further, for example a partition bounded <c>TO ('infinity')</c>.
     /// </para>
     /// </remarks>
     /// <param name="table">The audit table, as given to the writer.</param>
