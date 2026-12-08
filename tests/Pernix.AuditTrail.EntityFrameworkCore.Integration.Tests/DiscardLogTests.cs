@@ -7,11 +7,11 @@ namespace Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests;
 
 public sealed class DiscardLogTests(PostgreSqlFixture postgres)
 {
-    private const string SecretSubjectType = "subject-type-secret";
-    private const string SecretSubjectId = "subject-id-4711";
-    private const string SecretAction = "action-secret";
-    private const string SecretActor = "actor-secret";
-    private const string SecretSnapshot = "snapshot-secret";
+    private const string MarkerSubjectType = "subject-type-marker";
+    private const string MarkerSubjectId = "subject-id-marker";
+    private const string MarkerAction = "action-marker";
+    private const string MarkerActor = "actor-marker";
+    private const string MarkerSnapshot = "snapshot-marker";
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -39,7 +39,7 @@ public sealed class DiscardLogTests(PostgreSqlFixture postgres)
         Assert.Equal(2, warning.Value("Count"));
         Assert.Equal(nameof(ItemsDbContext), warning.Value("ContextType"));
         Assert.Contains($"Discarded 2 queued audit entries for DbContext {nameof(ItemsDbContext)}.", warning.Message, StringComparison.Ordinal);
-        foreach (var value in new[] { SecretSubjectType, SecretSubjectId, SecretAction, SecretActor, SecretSnapshot })
+        foreach (var value in new[] { MarkerSubjectType, MarkerSubjectId, MarkerAction, MarkerActor, MarkerSnapshot })
         {
             Assert.DoesNotContain(value, warning.Message, StringComparison.Ordinal);
         }
@@ -49,9 +49,9 @@ public sealed class DiscardLogTests(PostgreSqlFixture postgres)
 
     private static AuditEntry Entry() =>
         new(
-            new AuditSubject(SecretSubjectType, SecretSubjectId),
-            SecretAction,
-            new AuditActor(SecretActor),
+            new AuditSubject(MarkerSubjectType, MarkerSubjectId),
+            MarkerAction,
+            new AuditActor(MarkerActor),
             1,
-            after: AuditSnapshot.FromUtf8(Encoding.UTF8.GetBytes($"{{\"v\":\"{SecretSnapshot}\"}}")));
+            after: AuditSnapshot.FromUtf8(Encoding.UTF8.GetBytes($"{{\"v\":\"{MarkerSnapshot}\"}}")));
 }
