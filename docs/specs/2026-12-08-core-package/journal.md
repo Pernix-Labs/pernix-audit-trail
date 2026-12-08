@@ -40,3 +40,29 @@ run: run_6c50f927b8ec
 - 2026-12-08T20:03:41Z note — coord 3 done e7a0065 but commit carries [comment-verbosity-ok] (made before foreman ruling); held unmerged in worktree spec-3 pending hook ruling
 - 2026-12-08T20:04:35Z gate — design.md + tasks.md re-approved: O1/D9 folded per foreman ruling msg_857f42a98c28
 - 2026-12-08T20:04:37Z dag-materialized — 0 created, 3 replaced, 0 orphaned, 7 unchanged (map: .claude/orca-spec/runs/run_6c50f927b8ec/dag-map.json)
+- 2026-12-08T20:04:44Z note — all remaining work blocked on comment-verbosity ruling (T3 unmerged, T7 uncommitted, T8-T10 downstream)
+- 2026-12-08T20:09:38Z gate — human ruling th_237d23c452 O1 received via foreman; classifier denied relaying the override to workers
+- 2026-12-08T20:17:25Z gate — human ruling (th_237d23c452) O1: [comment-verbosity-ok] allowed when overflow is only public-API XML docs (+ Architect-required notes); applies T7-T9 and later specs; other overflow: trim
+- 2026-12-08T20:17:26Z note — coord 7: approved [comment-verbosity-ok] override; public XML docs required by CS1591 and spec notes
+- 2026-12-08T20:29:36Z worker_done — coord 3, sha e7a0065
+- 2026-12-08T20:29:37Z verify-minted — coord 3 round 1, task task_def1ec532a70
+- 2026-12-08T20:30:18Z note — foreman O2: T7 retried in fresh session in spec-7; token commits by fresh workers only
+- 2026-12-08T20:30:48Z verdict — coord 3 APPROVE
+- 2026-12-08T20:31:09Z worker_done — coord 7, sha e023e3f
+- 2026-12-08T20:31:09Z verify-minted — coord 7 round 1, task task_482967055a50
+- 2026-12-08T20:31:21Z dag-materialized — 0 created, 3 replaced, 0 orphaned, 0 unchanged (map: .claude/orca-spec/runs/run_6c50f927b8ec/dag-map.json)
+- 2026-12-08T20:31:55Z verdict — coord 7 APPROVE
+- 2026-12-08T20:38:25Z worker_done — coord 8, sha fbb8d7f, CompareUtf8 validates each side separately; byte-identical malformed input returns no change
+- 2026-12-08T20:38:26Z verify-minted — coord 8 round 1, task task_d2a7a14f046b
+- 2026-12-08T20:39:50Z worker_done — coord 9, sha 87f26e0
+- 2026-12-08T20:39:50Z verify-minted — coord 9 round 1, task task_919bced79a07
+- 2026-12-08T20:40:05Z rework-minted — coord 8 round 1, task task_5a5d7f189ef7
+- 2026-12-08T20:40:54Z worker_done — coord 8, sha 35b5c51
+- 2026-12-08T20:40:54Z verify-minted — coord 8 round 2, task task_0f692950824f
+- 2026-12-08T20:41:13Z verdict — coord 9 APPROVE
+- 2026-12-08T20:41:38Z verdict — coord 8 APPROVE
+- 2026-12-08T20:42:25Z note — coord 10: gap Req 2 AC6 untested; coordinator allowed T10 to add one reflection test in AuditSnapshotTests.cs
+- 2026-12-08T20:43:11Z worker_done — coord 10, sha 91f8466
+- 2026-12-08T20:43:12Z verify-minted — coord 10 round 1, task task_91c087b3c362
+- 2026-12-08T20:44:37Z verdict — coord 10 APPROVE
+- 2026-12-08T20:45:28Z closeout — all 10 coords approved; README status updated (84ad2b1)
