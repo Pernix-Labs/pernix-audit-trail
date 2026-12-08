@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Pernix.AuditTrail</PackageId>
     <Description>Engine-neutral contracts and structural diff engine for the Pernix Audit Trail: append-only, intent-level history of aggregates.</Description>
