@@ -55,6 +55,7 @@ public sealed class PostgreSqlAuditTrailWriter : IAuditTrailWriter
     /// sent: a guard failure leaves the transaction untouched.
     /// </remarks>
     /// <exception cref="AuditNulCharacterException">A text field or snapshot of <paramref name="entry"/> holds U+0000.</exception>
+    /// <exception cref="AuditReservedRecordException"><paramref name="entry"/> has the reserved redaction record shape.</exception>
     /// <exception cref="AuditPartitionMissingException">No partition covers <c>created_at</c>. The transaction cannot commit.</exception>
     public async Task AppendAsync(DbTransaction transaction, AuditEntry entry, CancellationToken ct = default)
     {
@@ -63,6 +64,7 @@ public sealed class PostgreSqlAuditTrailWriter : IAuditTrailWriter
         var npgsqlTransaction = NpgsqlGuards.AsNpgsqlTransaction(transaction, nameof(PostgreSqlAuditTrailWriter));
         var connection = NpgsqlGuards.ConnectionOf(npgsqlTransaction, "Append");
         NulGuard.Check(entry, nameof(entry), -1);
+        ReservedRecordGuard.Check(entry, nameof(entry), -1);
         ct.ThrowIfCancellationRequested();
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
@@ -80,6 +82,7 @@ public sealed class PostgreSqlAuditTrailWriter : IAuditTrailWriter
     /// </remarks>
     /// <exception cref="ArgumentException">An element of <paramref name="entries"/> is null.</exception>
     /// <exception cref="AuditNulCharacterException">A text field or snapshot of an entry holds U+0000.</exception>
+    /// <exception cref="AuditReservedRecordException">An entry has the reserved redaction record shape.</exception>
     /// <exception cref="AuditPartitionMissingException">No partition covers <c>created_at</c>. The transaction cannot commit.</exception>
     public async Task AppendAsync(DbTransaction transaction, IReadOnlyList<AuditEntry> entries, CancellationToken ct = default)
     {
@@ -110,6 +113,7 @@ public sealed class PostgreSqlAuditTrailWriter : IAuditTrailWriter
     /// write. Guards run before anything is sent.
     /// </remarks>
     /// <exception cref="AuditNulCharacterException">A text field or snapshot of <paramref name="entry"/> holds U+0000.</exception>
+    /// <exception cref="AuditReservedRecordException"><paramref name="entry"/> has the reserved redaction record shape.</exception>
     /// <exception cref="AuditPartitionMissingException">No partition covers <c>created_at</c>. The transaction cannot commit.</exception>
     public async Task AppendEnlistedAsync(DbConnection connection, AuditEntry entry, CancellationToken ct = default)
     {
@@ -117,6 +121,7 @@ public sealed class PostgreSqlAuditTrailWriter : IAuditTrailWriter
         ArgumentNullException.ThrowIfNull(entry);
         var npgsqlConnection = AsEnlistedConnection(connection);
         NulGuard.Check(entry, nameof(entry), -1);
+        ReservedRecordGuard.Check(entry, nameof(entry), -1);
         ct.ThrowIfCancellationRequested();
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
@@ -136,6 +141,7 @@ public sealed class PostgreSqlAuditTrailWriter : IAuditTrailWriter
     /// </remarks>
     /// <exception cref="ArgumentException">An element of <paramref name="entries"/> is null.</exception>
     /// <exception cref="AuditNulCharacterException">A text field or snapshot of an entry holds U+0000.</exception>
+    /// <exception cref="AuditReservedRecordException">An entry has the reserved redaction record shape.</exception>
     /// <exception cref="AuditPartitionMissingException">No partition covers <c>created_at</c>. The transaction cannot commit.</exception>
     public async Task AppendEnlistedAsync(DbConnection connection, IReadOnlyList<AuditEntry> entries, CancellationToken ct = default)
     {
@@ -181,6 +187,7 @@ public sealed class PostgreSqlAuditTrailWriter : IAuditTrailWriter
         {
             var entry = entries[i] ?? throw new ArgumentException($"entries[{i}] is null.", nameof(entries));
             NulGuard.Check(entry, nameof(entries), i);
+            ReservedRecordGuard.Check(entry, nameof(entries), i);
         }
     }
 
