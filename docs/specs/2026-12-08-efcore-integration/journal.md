@@ -44,3 +44,4 @@ run: run_2a120013e4df
 - 2026-12-08T22:35:15Z note — independent review: nothing blocking; rework for rollback-failure poison, dispose wording, writer list lifetime note; accepted: inSave stuck (extra-row direction), R2
 - 2026-12-08T22:37:28Z gate — ask gate_17bf0ad1a0dd on task_46dcdf2fbc70 (status completed): PR verdict https://github.com/Pernix-Labs/pernix-audit-trail/pull/5
 - 2026-12-08T22:41:48Z note — foreman: no suppression, no force-push; rename DiscardLogTests markers, squash full P5 onto fresh branch from origin/main, new PR, close #5
+- 2026-12-08T22:45:14Z gate — ask gate_22c9a1c3e467 on task_46dcdf2fbc70 (status completed): PR verdict https://github.com/Pernix-Labs/pernix-audit-trail/pull/6 (squash 08c72ed; #5 closed)
