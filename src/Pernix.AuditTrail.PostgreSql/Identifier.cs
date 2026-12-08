@@ -7,7 +7,7 @@ internal static class Identifier
     internal const int MaxPartLength = 63;
 
     // PostgreSQL 17 keywords of category R ("reserved") and T ("reserved (can be function or type)"), from
-    // pg_get_keywords(). Identifiers are written unquoted, so such a part is a syntax error in the INSERT and the DDL.
+    // pg_get_keywords(). Identifiers are written unquoted, so such a part is a syntax error in the SQL and the DDL.
     private static readonly FrozenSet<string> ReservedKeywords = FrozenSet.ToFrozenSet(
         [
             // R

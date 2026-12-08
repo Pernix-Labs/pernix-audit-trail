@@ -75,7 +75,7 @@ public readonly struct AuditTable
         if (Identifier.IsReserved(part))
         {
             throw new ArgumentException(
-                $"Audit table '{text}' is invalid. '{part}' is a PostgreSQL reserved keyword, and the writer uses the table text unquoted. Use another name.",
+                $"Audit table '{text}' is invalid. '{part}' is a PostgreSQL reserved keyword, and the writer and reader use the table text unquoted. Use another name.",
                 nameof(text));
         }
     }
