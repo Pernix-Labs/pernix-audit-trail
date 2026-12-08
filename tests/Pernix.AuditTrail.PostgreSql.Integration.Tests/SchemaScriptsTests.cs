@@ -54,6 +54,7 @@ public sealed partial class SchemaScriptsTests
         Assert.Equal(3, names.Length);
         Assert.All(names, name => Assert.Matches(ScriptFileRegex(), name));
         Assert.Equal(["grant_app_role.sql"], Resources("Privileges").Select(r => r.FileName));
+        Assert.Equal(["grant_redaction_roles.sql"], Resources("RedactionPrivileges").Select(r => r.FileName));
     }
 
     [Fact]
@@ -88,13 +89,16 @@ public sealed partial class SchemaScriptsTests
     {
         var table = AuditTable.Parse("s.t");
         var all = AuditTrailSchema.Scripts(table, "p").Concat(AuditTrailSchema.ImmutabilityScripts(table, "p")).Select(s => s.Sql)
-            .Append(AuditTrailSchema.PrivilegesScript(table, "app", "p"));
+            .Append(AuditTrailSchema.PrivilegesScript(table, "app", "p"))
+            .Append(AuditTrailSchema.RedactionPrivilegesScript(table, "app", "definer", "caller", "p"));
 
         foreach (var sql in all)
         {
             Assert.DoesNotContain("audit_trail", sql, StringComparison.Ordinal);
             Assert.DoesNotContain("audit_schema", sql, StringComparison.Ordinal);
             Assert.DoesNotContain("audit_app_role", sql, StringComparison.Ordinal);
+            Assert.DoesNotContain("audit_redaction_definer", sql, StringComparison.Ordinal);
+            Assert.DoesNotContain("audit_redaction_caller", sql, StringComparison.Ordinal);
             Assert.DoesNotContain("--", sql, StringComparison.Ordinal);
         }
     }
@@ -134,6 +138,16 @@ public sealed partial class SchemaScriptsTests
         Assert.Contains("44", ex.Message, StringComparison.Ordinal);
         Assert.Throws<ArgumentException>("namePrefix", () => AuditTrailSchema.ImmutabilityScripts(Table, prefix + "p"));
         Assert.Throws<ArgumentException>("namePrefix", () => AuditTrailSchema.PrivilegesScript(Table, "app", prefix + "p"));
+        Assert.Throws<ArgumentException>(
+            "namePrefix", () => AuditTrailSchema.RedactionPrivilegesScript(Table, "app", "definer", "caller", prefix + "p"));
+    }
+
+    // 63 minus the longest suffix "_partition_headroom" (19) is 44. New templates must not add a longer suffix.
+    [Fact]
+    public void Longest_suffix_is_19()
+    {
+        Assert.Equal(19, SqlTemplates.LongestSuffix);
+        Assert.Equal(44, SqlTemplates.MaxPrefixBytes);
     }
 
     [Fact]
@@ -203,7 +217,8 @@ public sealed partial class SchemaScriptsTests
     [Fact]
     public void No_template_has_a_comment_marker_inside_a_literal()
     {
-        foreach (var (fileName, sql) in Resources("Mandatory").Concat(Resources("Immutability")).Concat(Resources("Privileges")))
+        foreach (var (fileName, sql) in Resources("Mandatory").Concat(Resources("Immutability")).Concat(Resources("Privileges"))
+            .Concat(Resources("RedactionPrivileges")))
         {
             Assert.Null(FindLexProblem(sql) is { } problem ? $"{fileName}: {problem}" : null);
         }
