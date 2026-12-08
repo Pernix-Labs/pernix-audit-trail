@@ -40,3 +40,5 @@ run: run_2a120013e4df
 - 2026-12-08T22:28:48Z verify-minted — coord 6 round 1, task task_b284c53ae18f
 - 2026-12-08T22:29:58Z verdict — coord 6 APPROVE
 - 2026-12-08T22:30:57Z closeout — all coords approved; closeout sweep found no stale docs in scope; README line pending foreman
+- 2026-12-08T22:31:11Z note — README status line approved by foreman (only that line; rebase on P4 conflict)
+- 2026-12-08T22:35:15Z note — independent review: nothing blocking; rework for rollback-failure poison, dispose wording, writer list lifetime note; accepted: inSave stuck (extra-row direction), R2
