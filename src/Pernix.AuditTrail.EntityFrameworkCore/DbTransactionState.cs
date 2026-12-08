@@ -8,9 +8,15 @@ internal static class DbTransactionState
     {
         try
         {
-            return transaction.Connection is null;
+            if (transaction.Connection is null)
+            {
+                return true;
+            }
+
+            _ = transaction.IsolationLevel;
+            return false;
         }
-        catch (ObjectDisposedException)
+        catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException)
         {
             return true;
         }
