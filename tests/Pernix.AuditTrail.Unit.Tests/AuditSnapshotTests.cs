@@ -139,4 +139,27 @@ public sealed class AuditSnapshotTests
 
         Assert.Equal(new byte[] { 0x22, 0xC3, 0xA9, 0x22 }, content.ToArray());
     }
+
+    [Fact]
+    public void Snapshot_exposes_no_dictionary_or_object_input()
+    {
+        const System.Reflection.BindingFlags Declared =
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static |
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly;
+        var members = new List<System.Reflection.MethodBase>(typeof(AuditSnapshot).GetMethods(Declared));
+        members.AddRange(typeof(AuditSnapshot).GetConstructors(Declared));
+
+        foreach (var member in members)
+        {
+            foreach (var parameter in member.GetParameters())
+            {
+                var type = parameter.ParameterType;
+                Assert.NotEqual(typeof(object), type);
+                Assert.NotEqual(typeof(IDictionary<string, object?>), type);
+                Assert.NotEqual(typeof(IReadOnlyDictionary<string, object?>), type);
+            }
+        }
+
+        Assert.Contains(members, m => m.Name == nameof(AuditSnapshot.FromUtf8));
+    }
 }
