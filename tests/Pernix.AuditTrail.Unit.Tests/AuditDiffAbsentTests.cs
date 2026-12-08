@@ -83,10 +83,10 @@ public sealed class AuditDiffAbsentTests
     {
         { """{"secret\ud800":1}""", 1 },
         { """{"secret\udc00":1}""", 1 },
-        { """{"secret\ud800A":1}""", 1 },
+        { """{"secret\ud800\u0041":1}""", 1 },
         { """{"k":"secret\ud800"}""", 5 },
         { """{"k":"secret\udc00"}""", 5 },
-        { """{"k":"secret\ud800A"}""", 5 },
+        { """{"k":"secret\ud800\u0041"}""", 5 },
     };
 
     [Theory]
@@ -101,7 +101,7 @@ public sealed class AuditDiffAbsentTests
 
     [Fact]
     public void Escaped_surrogate_pair_is_accepted() =>
-        Assert.Empty(DiffHelper.Diff("""{"😀":"😀"}""", """{"😀":"😀"}"""));
+        Assert.Empty(DiffHelper.Diff("""{"\ud83d\ude00":"\ud83d\ude00"}""", """{"😀":"😀"}"""));
 
     private static void AssertSurrogate(string param, long offset, Action action)
     {
