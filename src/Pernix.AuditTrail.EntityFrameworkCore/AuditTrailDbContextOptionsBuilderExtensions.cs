@@ -16,7 +16,9 @@ public static class AuditTrailDbContextOptionsBuilderExtensions
     /// <para>
     /// Entries queued with <c>EnqueueAudit</c> are written with one <see cref="IAuditTrailWriter"/> list call at
     /// <c>CommitAsync</c> of a transaction the context began with <c>Database.BeginTransaction[Async]</c>, inside that
-    /// transaction. The package never owns the transaction. <c>SaveChanges</c> with queued entries and no EF transaction
+    /// transaction. The <c>IReadOnlyList&lt;AuditEntry&gt;</c> passed to <c>AppendAsync</c> at commit is the live queue,
+    /// valid only for the duration of the call, and a writer must not keep the reference. The package never owns the
+    /// transaction. <c>SaveChanges</c> with queued entries and no EF transaction
     /// throws <see cref="AuditTrailQueueException"/> and saves nothing. See <c>EnqueueAudit</c> for every guard, the
     /// retrying-strategy rule, savepoints and the bypassed-commit limit.
     /// </para>

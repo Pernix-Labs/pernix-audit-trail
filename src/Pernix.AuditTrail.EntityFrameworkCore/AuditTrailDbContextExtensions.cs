@@ -12,7 +12,9 @@ public static class AuditTrailDbContextExtensions
     /// The queue is written there with one <see cref="IAuditTrailWriter"/> list call, in enqueue order, before the
     /// commit. The package never begins, commits, rolls back or disposes the transaction. Enqueue before
     /// <c>BeginTransactionAsync</c> is allowed: the entries are written in the next transaction the context begins.
-    /// <c>created_at</c> is the commit time, not the enqueue time, and all rows of one commit share it.
+    /// <c>created_at</c> is the commit time, not the enqueue time, and all rows of one commit share it. The
+    /// <c>IReadOnlyList&lt;AuditEntry&gt;</c> passed to <see cref="IAuditTrailWriter"/> <c>AppendAsync</c> at commit is the
+    /// live queue, valid only for the duration of the call, and a writer must not keep the reference.
     /// </para>
     /// <para>
     /// Guards, each an <see cref="AuditTrailQueueException"/> with nothing queued and no SQL sent:
@@ -34,7 +36,9 @@ public static class AuditTrailDbContextExtensions
     /// <c>RetriesOnFailure</c> reads false inside <c>ExecuteAsync</c>, so the guard does not fire for it.
     /// </para>
     /// <para>
-    /// Rollback through EF (<c>Rollback[Async]</c>, dispose of an uncommitted transaction) clears the queue. A rollback
+    /// <c>Rollback[Async]</c> through EF clears the queue. Disposing an uncommitted transaction raises no EF event: its
+    /// entries are discarded with Warning <c>AuditEntriesDiscarded</c> at the next use of the context (enqueue,
+    /// <c>SaveChanges</c>, begin or use of a transaction) or at context dispose or reset, and are never written. A rollback
     /// to a savepoint drops entries enqueued after the most recent live savepoint. Savepoint events carry no name, so
     /// savepoints are matched last in, first out: rolling back to or releasing an older named savepoint keeps later
     /// entries (an extra row, never a lost one). Entries dropped without a commit (context disposed or returned to the

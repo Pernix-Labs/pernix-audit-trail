@@ -139,6 +139,13 @@ internal sealed class AuditQueue : IResettableService, IDisposable
     public void RollBack(Guid transactionId)
     {
         DiscardIfBypassed(transactionId);
+
+        // Poison first: if the provider rollback then fails, a later commit must not succeed without the entries.
+        if (entries.Count > 0 && transactionId == boundTxId)
+        {
+            poisonedTxId = transactionId;
+        }
+
         ClearEntries();
         Unbind();
         ResetPending();

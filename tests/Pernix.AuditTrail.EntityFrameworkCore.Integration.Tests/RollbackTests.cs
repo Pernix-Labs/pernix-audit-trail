@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -96,6 +97,33 @@ public sealed class RollbackTests(PostgreSqlFixture postgres)
         Assert.Equal(["next"], await db.AuditActionsAsync());
     }
 
+    [Fact]
+    public async Task Commit_after_a_failed_rollback_throws_poisoned_and_commits_nothing()
+    {
+        using var db = await AuditDatabase.CreateAsync(postgres);
+
+        await using (var context = new ItemsDbContext(new DbContextOptionsBuilder<ItemsDbContext>()
+            .UseNpgsql(db.ConnectionString)
+            .UseAuditTrail(db.Writer())
+            .AddInterceptors(new FailingRollbackInterceptor())
+            .Options))
+        {
+            await using var transaction = await context.Database.BeginTransactionAsync(Ct);
+            context.EnqueueAudit(Entry("lost"));
+            context.Items.Add(new Item { Name = "lost" });
+            await context.SaveChangesAsync(Ct);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => transaction.RollbackAsync(Ct));
+            Assert.Same(transaction, context.Database.CurrentTransaction);
+
+            var poisoned = await Assert.ThrowsAsync<AuditTrailQueueException>(() => transaction.CommitAsync(Ct));
+            Assert.Equal(AuditTrailQueueReason.PoisonedTransaction, poisoned.Reason);
+        }
+
+        Assert.Empty(await db.ItemNamesAsync());
+        Assert.Empty(await db.AuditActionsAsync());
+    }
+
     private static async Task EndAsync(IDbContextTransaction transaction, End end)
     {
         switch (end)
@@ -125,6 +153,22 @@ public sealed class RollbackTests(PostgreSqlFixture postgres)
             .UseAuditTrail(writer)
             .UseLoggerFactory(LoggerFactory.Create(builder => builder.AddProvider(logs)))
             .Options);
+
+    private sealed class FailingRollbackInterceptor : DbTransactionInterceptor
+    {
+        public override InterceptionResult TransactionRollingBack(
+            DbTransaction transaction,
+            TransactionEventData eventData,
+            InterceptionResult result) =>
+            throw new InvalidOperationException("rollback failure");
+
+        public override ValueTask<InterceptionResult> TransactionRollingBackAsync(
+            DbTransaction transaction,
+            TransactionEventData eventData,
+            InterceptionResult result,
+            CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("rollback failure");
+    }
 
     private sealed class FailOnceWriter(IAuditTrailWriter inner) : IAuditTrailWriter
     {
