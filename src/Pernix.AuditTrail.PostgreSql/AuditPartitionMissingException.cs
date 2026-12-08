@@ -27,5 +27,5 @@ public sealed class AuditPartitionMissingException : DbException
     public override bool IsTransient => false;
 
     private static string Format(AuditTable table) =>
-        $"No partition of '{table}' covers created_at of the inserted row. Create partitions ahead with the {table.Name}_create_partitions(months_ahead) function from AuditTrailSchema.Scripts, and alert on {table.Name}_partition_headroom(). The transaction cannot commit.";
+        $"No partition of '{table}' covers created_at of the inserted row. Create partitions ahead with the <prefix>_create_partitions(months_ahead) function from AuditTrailSchema.Scripts, and alert on <prefix>_partition_headroom(). The transaction cannot commit.";
 }
