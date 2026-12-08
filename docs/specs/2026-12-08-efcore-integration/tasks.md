@@ -1,9 +1,9 @@
 ---
 status: approved
 createdAt: 2026-12-08T22:02:29Z
-updatedAt: 2026-12-08T22:11:34Z
+updatedAt: 2026-12-08T22:30:57Z
 approvedAt: 2026-12-08T22:04:57Z
-completedAt: null
+completedAt: 2026-12-08T22:30:57Z
 ---
 
 # Tasks: EF Core integration (Pernix.AuditTrail.EntityFrameworkCore)

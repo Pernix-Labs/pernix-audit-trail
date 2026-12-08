@@ -36,3 +36,7 @@ run: run_2a120013e4df
 - 2026-12-08T22:25:10Z gate — Npgsql reuse gap O1: residual gap, document on EnqueueAudit, AppendAsync(DbContext), design.md, cite ADR 0001 point 4 clarification; no provider-specific check; one-off doc worker after T6
 - 2026-12-08T22:25:32Z verdict — coord 5 APPROVE
 - 2026-12-08T22:26:39Z note — rebind gap documented (c86a8ab); design.md re-approved
+- 2026-12-08T22:28:48Z worker_done — coord 6, sha fa075b4, savepoint/retry/pooling/log tests, 116/116, gate passes; Npgsql grep hit is XML prose only, accepted
+- 2026-12-08T22:28:48Z verify-minted — coord 6 round 1, task task_b284c53ae18f
+- 2026-12-08T22:29:58Z verdict — coord 6 APPROVE
+- 2026-12-08T22:30:57Z closeout — all coords approved; closeout sweep found no stale docs in scope; README line pending foreman
