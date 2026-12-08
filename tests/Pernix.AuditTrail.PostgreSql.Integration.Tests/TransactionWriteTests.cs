@@ -259,11 +259,76 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
         }
     }
 
+    [Fact]
+    public async Task One_writer_serves_concurrent_transactions_without_crosstalk()
+    {
+        const int count = 8;
+        using var db = await AuditDatabase.CreateAsync(postgres);
+        var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
+        var connections = new NpgsqlConnection[count];
+        var transactions = new NpgsqlTransaction[count];
+        for (var i = 0; i < count; i++)
+        {
+            connections[i] = await db.OpenAsync();
+            transactions[i] = await connections[i].BeginTransactionAsync(Ct);
+        }
+
+        try
+        {
+            // Every transaction is open before any append starts, so the appends overlap.
+            await Task.WhenAll(Enumerable.Range(0, count).Select(i => Task.Run(async () =>
+            {
+                if (i % 2 == 0)
+                {
+                    await writer.AppendAsync(transactions[i], Entry($"t{i}-0", $"a{i}"), Ct);
+                    await writer.AppendAsync(transactions[i], [Entry($"t{i}-1", $"a{i}"), Entry($"t{i}-2", $"a{i}")], Ct);
+                }
+                else
+                {
+                    await writer.AppendAsync(transactions[i], [Entry($"t{i}-0", $"a{i}"), Entry($"t{i}-1", $"a{i}")], Ct);
+                    await writer.AppendAsync(transactions[i], Entry($"t{i}-2", $"a{i}"), Ct);
+                }
+            }, Ct)));
+
+            for (var i = 0; i < count; i++)
+            {
+                if (i == count - 1)
+                {
+                    await transactions[i].RollbackAsync(Ct);
+                }
+                else
+                {
+                    await transactions[i].CommitAsync(Ct);
+                }
+            }
+        }
+        finally
+        {
+            for (var i = 0; i < count; i++)
+            {
+                await transactions[i].DisposeAsync();
+                await connections[i].DisposeAsync();
+            }
+        }
+
+        var rows = await ReadRowsAsync(db);
+        Assert.All(rows, r => Assert.Equal(Now.UtcDateTime, r.CreatedAt));
+        for (var i = 0; i < count; i++)
+        {
+            var action = $"a{i}";
+            string[] expected = i == count - 1 ? [] : [$"t{i}-0", $"t{i}-1", $"t{i}-2"];
+            Assert.Equal(expected, rows.Where(r => r.Action == action).Select(r => r.SubjectId));
+            Assert.All(rows.Where(r => r.SubjectId.StartsWith($"t{i}-", StringComparison.Ordinal)), r => Assert.Equal(action, r.Action));
+        }
+
+        Assert.Equal((count - 1) * 3, rows.Count);
+    }
+
     private static DateTimeOffset MidMonth(DateTimeOffset now) =>
         new DateTimeOffset(now.Year, now.Month, 15, 10, 20, 30, TimeSpan.Zero).AddTicks(1_234_560);
 
-    private static AuditEntry Entry(string subjectId) =>
-        new(new AuditSubject("order", subjectId), "updated", new AuditActor("u1"), 1);
+    private static AuditEntry Entry(string subjectId, string action = "updated") =>
+        new(new AuditSubject("order", subjectId), action, new AuditActor("u1"), 1);
 
     private static async Task<List<AuditRow>> ReadRowsAsync(AuditDatabase db)
     {

@@ -1,3 +1,4 @@
+using System.Transactions;
 using Npgsql;
 using Xunit;
 
@@ -30,6 +31,29 @@ public sealed class NulRejectionTests(PostgreSqlFixture postgres)
 
             await writer.AppendAsync(transaction, [Entry("after-guard")], Ct);
             await transaction.CommitAsync(Ct);
+        }
+
+        Assert.Equal(["after-guard"], await SubjectIdsAsync(db));
+    }
+
+    [Theory]
+    [InlineData(0, "subject_id")]
+    [InlineData(2, "comment")]
+    public async Task Enlisted_nul_in_entry_k_throws_with_index_k_and_inserts_nothing_of_the_list(int k, string column)
+    {
+        using var db = await AuditDatabase.CreateAsync(postgres);
+        var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
+        var entries = Enumerable.Range(0, 3).Select(i => i == k ? WithNul(column) : Entry($"ok{i}")).ToArray();
+
+        using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+        await using (var connection = await db.OpenAsync())
+        {
+            var ex = await Assert.ThrowsAsync<AuditNulCharacterException>("entries", () => writer.AppendEnlistedAsync(connection, entries, Ct));
+            Assert.Equal(k, ex.Index);
+            Assert.Equal(column, ex.Column);
+
+            await writer.AppendEnlistedAsync(connection, [Entry("after-guard")], Ct);
+            scope.Complete();
         }
 
         Assert.Equal(["after-guard"], await SubjectIdsAsync(db));
