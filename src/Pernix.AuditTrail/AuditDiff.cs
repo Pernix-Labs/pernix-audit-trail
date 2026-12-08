@@ -63,12 +63,12 @@ public static class AuditDiff
                 : [new AuditChange(AuditChangeKind.Removed, string.Empty, before, null, 0, 0)];
         }
 
+        ValidateIfNeeded(before, after, validate);
         if (before.Value.Span.SequenceEqual(after.Value.Span))
         {
             return Array.Empty<AuditChange>();
         }
 
-        ValidateIfNeeded(before, after, validate);
         var collector = default(ChangeCollector);
         try
         {
@@ -90,12 +90,12 @@ public static class AuditDiff
             return before is null && after is null;
         }
 
+        ValidateIfNeeded(before, after, validate);
         if (before.Value.Span.SequenceEqual(after.Value.Span))
         {
             return true;
         }
 
-        ValidateIfNeeded(before, after, validate);
         var sink = default(FirstDifference);
         Walk(before.Value, after.Value, options, ref sink);
         return !sink.Found;

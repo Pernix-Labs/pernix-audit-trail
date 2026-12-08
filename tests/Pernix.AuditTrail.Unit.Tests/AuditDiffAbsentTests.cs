@@ -71,6 +71,20 @@ public sealed class AuditDiffAbsentTests
         AssertRejected("after", offset, () => AuditDiff.AreSameUtf8(DiffHelper.Utf8("1"), DiffHelper.Utf8(json)));
     }
 
+    public static TheoryData<string, long> IdenticalMalformed() => new()
+    {
+        { "{secret", 1 },
+        { new string('[', 70) + new string(']', 70), 64 },
+    };
+
+    [Theory]
+    [MemberData(nameof(IdenticalMalformed))]
+    public void Identical_malformed_sides_throw_on_before(string json, long offset)
+    {
+        AssertRejected("before", offset, () => AuditDiff.CompareUtf8(DiffHelper.Utf8(json), DiffHelper.Utf8(json)));
+        AssertRejected("before", offset, () => AuditDiff.AreSameUtf8(DiffHelper.Utf8(json), DiffHelper.Utf8(json)));
+    }
+
     [Fact]
     public void Invalid_utf8_throws_with_offset()
     {

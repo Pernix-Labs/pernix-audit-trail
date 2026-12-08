@@ -184,7 +184,7 @@ One walker, two sinks: `ChangeCollector` (diff) and `FirstDifference` (same-stat
 - **Flow:**
   1. both absent → empty (Req 4 AC15) / `true`.
   2. one absent → validate present side (reader pass), then single `Added`/`Removed` at `""` with whole document (Req 4 AC14, Q4) / `false`.
-  3. byte-identical (`SequenceEqual`) → empty / `true`. No parse.
+  3. byte-identical (`SequenceEqual`) → empty / `true`. No parse. For the `…Utf8` overloads this shortcut runs after validating both sides.
   4. build `JsonIndex` for each side, run `DiffWalker<TSink>` from root, dispose indexes (return pooled arrays).
 - Return: `Array.Empty<AuditChange>()` when no change, else `AuditChange[]` from collector. Returned as `IReadOnlyList<AuditChange>`.
 
