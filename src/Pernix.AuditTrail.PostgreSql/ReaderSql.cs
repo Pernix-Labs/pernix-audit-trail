@@ -89,6 +89,8 @@ internal static class ReaderSql
                     + $" WHERE {AuditColumns.SubjectType} = $1 AND {Window("", 2)}{Keyset("")}"
                     + $" ORDER BY {Order("")} LIMIT {limit}";
             case Shape.Prefix:
+                // Keep the OFFSET 0 fence: without it the generic next-page plan uses subject_type_idx with the
+                // subject_id range as a filter instead of subject_idx (Req 6 AC7, design D13). ReadPlanTests guards it.
                 return $"SELECT {cols} FROM (SELECT {cols} FROM {table}"
                     + $" WHERE {AuditColumns.SubjectType} = $1"
                     + $" AND ({AuditColumns.SubjectId} = $2 COLLATE \"C\""
