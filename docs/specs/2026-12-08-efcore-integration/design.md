@@ -1,7 +1,7 @@
 ---
-status: approved
+status: pending-review
 createdAt: 2026-12-08T21:58:03Z
-updatedAt: 2026-12-08T22:02:24Z
+updatedAt: 2026-12-08T22:10:45Z
 approvedAt: 2026-12-08T22:02:24Z
 ---
 
@@ -34,7 +34,7 @@ Not repo code. Each is re-pinned by `EfBehaviourPinTests` (Testing Strategy).
 - **F5.** `TransactionUsed` fires for `UseTransaction`. Exception there leaves `CurrentTransaction` null.
 - **F6.** Failed `SaveChanges` in a user transaction raises `CreatingSavepoint` + `RollingBackToSavepoint` (EF's own savepoint), no transaction rollback event.
 - **F7.** Savepoint events (`CreatedSavepoint`, `RolledBackToSavepoint`, `ReleasedSavepoint`, and async) carry `TransactionEventData` only: transaction, id, connection id. **No savepoint name.** Drives D4 and Q1.
-- **F8.** `BeginTransaction` / `UseTransaction` (different `DbTransaction`) while `CurrentTransaction` is set throw EF's own `InvalidOperationException` ("connection is already in a transaction") before any interceptor event. Drives D5 and Q2.
+- **F8.** `BeginTransaction` / `UseTransaction` (different `DbTransaction`) while `CurrentTransaction` is set throw EF's own `InvalidOperationException` ("connection is already in a transaction") before any interceptor event. Exception (pinned): `UseTransaction` with another connection's `DbTransaction` raises `TransactionUsed[Async]` while `CurrentTransaction` is still set, then EF throws "not associated with the current connection". The same-connection case (raw `COMMIT` while EF holds the transaction, then `BeginTransaction` or `UseTransaction` of a new `DbTransaction` on the same connection) is unpinned until task 5. Drives D5 and Q2.
 - **F9.** Test assets (EF 10.0.14 via CPM) carry `Microsoft.Extensions.DependencyInjection` and `Microsoft.Extensions.Logging` transitively. No direct `PackageReference` needed in the test project.
 
 ## Code Reuse Analysis
@@ -204,7 +204,7 @@ public sealed class AuditTrailQueueException : InvalidOperationException
 `LoggerMessage.Define<int, string>(Warning, new EventId(1, "AuditEntriesDiscarded"), "Discarded {Count} queued audit entries for DbContext {ContextType}. The context was disposed or returned to the pool, or its EF transaction ended without CommitAsync or a rollback through EF.")`. Category `Pernix.AuditTrail.EntityFrameworkCore.AuditQueue`. Context type = `GetType().Name`. No table, no values (Req 4 AC6).
 
 ### DbTransactionState (internal static)
-- `IsCompleted(DbTransaction t)`: `try { return t.Connection is null; } catch (ObjectDisposedException) { return true; }`. ADO.NET convention: `Connection` null after commit or rollback. Npgsql returns null for completed transactions, including after raw SQL `COMMIT` (pinned, F-test in `EfBehaviourPinTests`; R1).
+- `IsCompleted(DbTransaction t)`: true when `t.Connection is null`, or when reading `t.IsolationLevel` throws `InvalidOperationException` or `ObjectDisposedException`. Provider-neutral, same probe as the outbox and P3 `ConnectionOf` guard. Npgsql 10.0.3 keeps `Connection` non-null after `GetDbTransaction().Commit()` and after raw SQL `COMMIT`, and throws `InvalidOperationException` from `IsolationLevel` on a completed transaction (pinned in `EfBehaviourPinTests`; R1). Probe ruling 2026-12-09, fix lands in task 5.
 
 ### AuditQueue (internal, `IResettableService`, `IDisposable`)
 Ctor `(ICurrentDbContext current, ILoggerFactory loggerFactory)` from EF internal provider.
@@ -240,7 +240,7 @@ Holds `IAuditTrailWriter writer`. Every handler: `q = AuditQueue.Find(eventData.
 | `SavingChanges[Async]` | `cur = Database.CurrentTransaction`; `q.Sync(cur)`; `q.ThrowIfBypassed(cur)`; `Count > 0 && cur is null` → `NoTransactionAtSave` (Req 4 AC1, F1); `q.inSave = true` |
 | `SavedChanges[Async]`, `SaveChangesFailed[Async]`, `SaveChangesCanceled[Async]` | `q.inSave = false`. Also reset by `Sync`, `RollBack`, `TransactionCommitted` and `ResetState`, so a save aborted by another interceptor before EF raises a failed event cannot leave it set |
 | `TransactionStarted[Async]` | `q.Sync(null)`; `q.Bind(id, result, used: false)`; `inSave` unchanged (EF's internal save transaction starts inside save) |
-| `TransactionUsed[Async]` | `q.Sync(null)`; `Count > 0` → `UsedTransaction` (Req 4 AC2); `q.Bind(id, result, used: true)` |
+| `TransactionUsed[Async]` | `q.Sync(null)`; `Count > 0` → `UsedTransaction` (Req 4 AC2); `q.Bind(id, result, used: true)`. No rebind while `CurrentTransaction` is still set (F8 other-connection case): the queue keeps its binding and EF's own error follows |
 | `TransactionCommitting` (sync) | bypass check on `transaction`; poisoned → `PoisonedTransaction`; `Count > 0` → `SyncCommit` (Req 5 AC1) |
 | `TransactionCommittingAsync` | bypass check; poisoned → `PoisonedTransaction` (Req 4 AC4); `Count == 0` → pass (Req 3 AC3); else `FlushAsync` |
 | `TransactionCommitted[Async]` | `q.ResetPending()`; clear savepoints |
@@ -307,7 +307,7 @@ None. Benchmarks and docs P7.
 
 ## Risks
 
-- **R1.** Bypass detection relies on the provider nulling `DbTransaction.Connection` once completed. Pinned for Npgsql 10 (CI). Npgsql 8.0.3 floor and other providers unpinned: a provider that keeps `Connection` falls back to the writer's own completed-transaction error at commit (still fail closed) or to Warning.
+- **R1.** Bypass detection relies on the provider nulling `DbTransaction.Connection` or throwing from `IsolationLevel` once completed. Pinned for Npgsql 10 (CI) via `IsolationLevel`. Providers that null `Connection` are covered by the same probe. Npgsql 8.0.3 floor and other providers unpinned: a provider that does neither falls back to the writer's own completed-transaction error at commit (still fail closed) or to Warning.
 - **R2.** EF floor `8.0.10` interceptor behaviour unpinned in CI (NG5, P7 floor matrix). F1–F8 rest on 8.0.10 xml docs + outbox pins until then.
 - **R3.** Savepoint LIFO assumption (D4, Q1).
 - **R4.** `ExecutionStrategy` decorator caveat copied from outbox: a custom strategy not deriving from `ExecutionStrategy` that forwards `RetriesOnFailure` reads false inside `ExecuteAsync`. XML note.

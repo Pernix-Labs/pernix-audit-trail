@@ -1,7 +1,7 @@
 ---
-status: approved
+status: pending-review
 createdAt: 2026-12-08T21:51:12Z
-updatedAt: 2026-12-08T22:02:24Z
+updatedAt: 2026-12-08T22:10:45Z
 approvedAt: 2026-12-08T21:55:24Z
 ---
 
@@ -103,7 +103,7 @@ Implements `pernix-architecture/blocks/audit-trail.md` direction point 1 (write 
 4. IF a poisoned transaction is committed again (sync or async) THEN interceptor SHALL throw the named poisoned-transaction error and not commit.
 5. Package SHALL NOT write queued entries in a transaction other than the one bound at enqueue, SHALL NOT autocommit them, and SHALL NOT open a transaction to write them.
 6. WHEN the bound EF transaction ends without an EF commit or rollback (discarded attempt under a retrying strategy, context disposed or returned to pool, including after a transaction ended outside EF) THEN queue SHALL drop the entries and log Warning `AuditEntriesDiscarded` with count and context type only. Warning SHALL NOT carry a table name, and core `IAuditTrailWriter` SHALL NOT change (Q2).
-7. IF queue non-empty AND its bound `DbTransaction` is completed outside EF (`GetDbTransaction().Commit()`, raw SQL `COMMIT`; detected as `DbTransaction.Connection is null`) THEN at the context's next EF-visible use (`SaveChanges[Async]`, `EnqueueAudit`, `BeginTransaction[Async]`, `UseTransaction`, `AppendAsync(DbContext, …)`) package SHALL clear the queue and throw `AuditTrailQueueException` with `Reason` `BypassedCommit`, before any SQL is sent. Dispose SHALL NOT throw and SHALL log the AC6 Warning only (Q1).
+7. IF queue non-empty AND its bound `DbTransaction` is completed outside EF (`GetDbTransaction().Commit()`, raw SQL `COMMIT`; detected as `DbTransaction.Connection is null`, or reading `DbTransaction.IsolationLevel` throws `InvalidOperationException` or `ObjectDisposedException`) THEN at the context's next EF-visible use (`SaveChanges[Async]`, `EnqueueAudit`, `BeginTransaction[Async]`, `UseTransaction`, `AppendAsync(DbContext, …)`) package SHALL clear the queue and throw `AuditTrailQueueException` with `Reason` `BypassedCommit`, before any SQL is sent. Dispose SHALL NOT throw and SHALL log the AC6 Warning only (Q1).
 8. Package cannot raise an error before a commit no EF interceptor sees: business writes of a bypassed commit commit without the queued entries. XML docs SHALL name this residual gap and the AC7 detection, and SHALL point to `AppendAsync(DbContext, …)` for transactions committed outside EF. Cites `pernix-architecture/adr/0001-transactional-row-writer-pattern.md` point 4, section "Clarification (2026-12-08): EF-invisible commits and savepoints" and its "Amendment (2026-12-09): precise limits of the EF clarification" (Q1).
 9. Every named error SHALL be raised before any SQL is sent for the failing operation, except AC3 (failure comes from the write itself).
 10. Every named error SHALL be a public `sealed class AuditTrailQueueException : InvalidOperationException` with a public `Reason` enum property: `NoQueue` (Req 2 AC2), `NoTransaction` (Req 1 AC3), `NoTransactionAtSave` (AC1), `UsedTransaction` (AC2, Req 2 AC6), `SyncCommit` (Req 5 AC1), `PoisonedTransaction` (AC4), `RetryingStrategyWithoutTransaction` (Req 2 AC5), `UseAuditTrailTwice` (Req 8 AC3), `BypassedCommit` (AC7). Messages SHALL name the fix (API to call), never entry values (Principle 6) (Q3).

@@ -1,7 +1,7 @@
 ---
-status: approved
+status: pending-review
 createdAt: 2026-12-08T22:02:29Z
-updatedAt: 2026-12-08T22:04:57Z
+updatedAt: 2026-12-08T22:10:45Z
 approvedAt: 2026-12-08T22:04:57Z
 completedAt: null
 ---
@@ -84,6 +84,8 @@ Common rules for every task (each block repeats the ones it needs):
   - Verify: standard
   - Purpose: prove Req 4 AC6–8, Req 6 AC1–3, Req 9 AC3–4; design.md D5–D9. src files listed only to fix defects these tests expose; no design change.
   - Steps:
+    - Fix DbTransactionState.IsCompleted to: Connection is null, or reading IsolationLevel throws InvalidOperationException or ObjectDisposedException (probe ruling 2026-12-09); BypassedCommitTests must pass on Npgsql through this probe.
+    - BypassedCommitTests also covers the same-connection case: raw COMMIT via ExecuteSqlRawAsync while EF holds the transaction, then BeginTransactionAsync and UseTransaction of a new DbTransaction on the same connection; assert the actual EF 10 behaviour (EF error or BypassedCommit or Warning) and record it in worker_done.
     - `BypassedCommitTests`: enqueue, `SaveChangesAsync`, `GetDbTransaction().Commit()`, then each of `SaveChangesAsync`, `EnqueueAudit`, `writer.AppendAsync(context, …)`, `CommitAsync`, sync `Commit()` → `BypassedCommit`, queue cleared, Warning `AuditEntriesDiscarded` logged once with count; business rows committed, no audit rows (documents the residual gap); raw `COMMIT` via `ExecuteSqlRawAsync` variant; `await using` dispose after bypass then next `BeginTransactionAsync` → Warning only, no throw; context dispose after bypass → Warning, no throw; EF `RollbackAsync` after bypass → Warning, no throw (D7). Without a queue, `AppendAsync(DbContext, …)` after bypass surfaces the writer's own `InvalidOperationException`.
     - `RollbackTests`: `Rollback()`, `RollbackAsync()`, dispose of uncommitted transaction each clear the queue (no audit row); next transaction on the same context writes only its own entries; poison cleared by rollback (Req 6 AC1, AC3, Req 9 AC4).
   - Acceptance: both classes green; tasks 1–4 tests still green.
