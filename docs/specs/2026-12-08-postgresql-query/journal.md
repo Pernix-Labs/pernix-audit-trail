@@ -97,3 +97,12 @@ run: run_2a7808d72bf1
 - 2026-12-08T22:52:04Z note — design.md -> draft for SQL sync (task_c46cd70ac482); coord 15 package verification dispatched (read-only, current worktree)
 - 2026-12-08T22:53:00Z gate — ask gate_991953aa50af on task_c46cd70ac482 (status completed): design re-approval after SQL sync
 - 2026-12-08T22:53:16Z gate — design re-approved (foreman): D12, D13 internal SQL within reqs; directive: keep a code comment on the OFFSET 0 fence explaining why it must stay
+- 2026-12-08T22:53:42Z note — one-off fence comment worker task_264f8785bc8f ctx_aa3e4f43ec3e (spec-fence) per foreman directive
+- 2026-12-08T22:54:10Z worker_done — coord 15, sha 469e812, all green; F1 grep false positive (XML doc mentions Prepare) accepted; G-1 Req1 AC5 concurrency by inspection (readonly state only) accepted
+- 2026-12-08T22:54:10Z verify-minted — coord 15 round 1, task task_4d64ed9b02a9
+- 2026-12-08T22:54:10Z note — coord 15 findings ruled: F1 false positive, no change; G-1 concurrency covered by inspection (reader holds only readonly Table + readonly string[]), no test added
+- 2026-12-08T22:54:31Z note — fence comment merged 294ee17 (no override token)
+- 2026-12-08T22:55:21Z verdict — coord 15 APPROVE
+- 2026-12-08T22:55:32Z note — all 15 coords approved; closeout task task_727245b67993 dispatched (shared docs excluded)
+- 2026-12-08T22:56:34Z gate — ask gate_ebb2bc3a23d2 on task_727245b67993 (status completed): README status line (shared file)
+- 2026-12-08T22:56:38Z closeout — closeout worker d6ee24c (2 stale refs); README change pending ask msg_824c401c3811
