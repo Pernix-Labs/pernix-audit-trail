@@ -17,3 +17,21 @@ run: run_35312a19a30e
 - 2026-12-08T23:30:13Z gate — ask gate_21d86c9b6773 on task_1d1247234f17 (status completed): tasks.md review, 5 tasks
 - 2026-12-08T23:30:31Z gate — tasks.md approve (foreman)
 - 2026-12-08T23:30:33Z dag-materialized — 5 created, 0 replaced, 0 orphaned, 0 unchanged (map: .claude/orca-spec/runs/run_35312a19a30e/dag-map.json)
+- 2026-12-08T23:34:35Z worker_done — coord 1, sha 55127dd, guard + exception, 644/644 green
+- 2026-12-08T23:34:36Z verify-minted — coord 1 round 1, task task_2b33b0424a7e
+- 2026-12-08T23:35:25Z verdict — coord 1 APPROVE
+- 2026-12-08T23:35:39Z worker_done — coord 2, sha 1a219e9, privileges template + accessor, 1096 green
+- 2026-12-08T23:35:39Z verify-minted — coord 2 round 1, task task_4dc7acf641e1
+- 2026-12-08T23:36:41Z verdict — coord 2 APPROVE
+- 2026-12-08T23:45:15Z worker_done — coord 3, sha e56ae7a, V003/V002/tests 818 green; PrivilegesTests touched outside Files; mixed-case prefix bug in grant script left to task 4
+- 2026-12-08T23:45:16Z verify-minted — coord 3 round 1, task task_dbab44939a79
+- 2026-12-08T23:46:53Z verdict — coord 3 APPROVE
+- 2026-12-08T23:50:13Z worker_done — coord 4, sha f202b76, 118 security tests, 936 green; mixed-case prefix defect not addressed
+- 2026-12-08T23:50:13Z verify-minted — coord 4 round 1, task task_148b2e9c636c
+- 2026-12-08T23:51:11Z note — coord 4 follow-up fix bf3f8d3 (mixed-case prefix fold in grant_redaction_roles.sql), verify covers f202b76..bf3f8d3
+- 2026-12-08T23:52:19Z verdict — coord 4 APPROVE
+- 2026-12-08T23:55:18Z gate — ask null on task_8a5d55a8de8b (status dispatched): marker object makes diff report one level deeper on marker-vs-marker changes
+- 2026-12-08T23:55:27Z note — escalation: marker object makes diff report one level deeper on marker-vs-marker changes (Req 2 AC1/AC3); asked foreman, coord 5 continues other tests
+- 2026-12-08T23:55:58Z gate — marker shape ruling (foreman, Pernix Architect): O1 scalar string "$redacted:<n>"; requirements + design back to draft
+- 2026-12-08T23:57:57Z gate — ask on marker docs revision: requirements + design pending-review
+- 2026-12-08T23:58:16Z gate — marker docs re-approved (foreman); add XML/SQL doc sentence on typed reads of redacted rows (task 5)

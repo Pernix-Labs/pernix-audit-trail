@@ -1,8 +1,8 @@
 ---
 status: approved
 createdAt: 2026-12-08T23:19:38Z
-updatedAt: 2026-12-08T23:27:56Z
-approvedAt: 2026-12-08T23:27:56Z
+updatedAt: 2026-12-08T23:58:16Z
+approvedAt: 2026-12-08T23:58:16Z
 ---
 
 # Design: Sanctioned redaction of personal data (Pernix.AuditTrail.PostgreSql, P6)
@@ -53,7 +53,7 @@ Run before design to pin server behaviour. Not repo code. Same result on both ve
 - **Writer**: one internal guard next to `NulGuard` (Req 11). Rows it writes are redactable. It can never write the reserved record shape. The record row is inserted by the function with the same columns.
 - **EF package**: unchanged. Queued entries reach the writer at commit, so the guard error surfaces there like the NUL error.
 - **Reader**: unchanged. Returns marker bytes like any `jsonb`.
-- **Core diff**: unchanged. Markers are ordinary JSON objects (Req 2 AC8).
+- **Core diff**: unchanged. Markers are ordinary JSON strings, compared as leaves (Req 2 AC1, AC8).
 - **Partition helper**: unchanged. Row trigger is cloned to new partitions (writer F3). Privileges sit on the parent (F3).
 - **Adopter migration tool**: applies mandatory `V003`, then immutability `V002` (if immutability installed), then the redaction privileges script.
 
@@ -88,7 +88,7 @@ Call sequence of `<prefix>_redact` (one statement for the caller, one transactio
 1. Copy positional arguments to locals (no name clash with columns). Validate all arguments and parse every path (D5). Any failure raises `22023` before any read or write.
 2. `PERFORM 1 FROM <table> WHERE subject_type = … AND subject_id = … AND NOT <record shape> ORDER BY created_at, id FOR UPDATE` (D7). `<record shape>` = `before IS NULL AND jsonb_typeof(after) = 'object' AND after ? '$redaction'` (D9). Steps 3, 4 and 6 apply the same predicate.
 3. One `SELECT` computes the match plan: matched concrete paths per (row, side), dominance filter, marker ordinal per pattern (D4).
-4. PL/pgSQL loop over the subject's rows in `(created_at, id)` order applies the row's matches with `jsonb_set(doc, path, marker, false)` (empty path: marker replaces doc), collects changed rows into arrays (D6).
+4. PL/pgSQL loop over the subject's rows in `(created_at, id)` order applies the row's matches with `jsonb_set(doc, path, to_jsonb('$redacted:' || n), false)` (empty path: the marker string replaces doc), collects changed rows into arrays (D6).
 5. `set_config('pernix_audit.<prefix>_redact', '1', true)`.
 6. One `UPDATE <table> t SET before, after, description, comment FROM unnest(…)` restricted to subject and changed rows. `GET DIAGNOSTICS rows = ROW_COUNT`.
 7. `set_config('pernix_audit.<prefix>_redact', '', true)`.
@@ -199,7 +199,7 @@ public static string RedactionPrivilegesScript(
 ```
 
 - Guards in order: `table` default, each role `ArgumentNullException` then `ValidateRole`, then equality (`OrdinalIgnoreCase`, grammar is ASCII so it equals PostgreSQL folding): `definerRole == appRole` → `ArgumentException(definerRole)`, `callerRole == appRole` or `callerRole == definerRole` → `ArgumentException(callerRole)` (Req 7 AC2). Then prefix rules.
-- XML docs: role model, runner precondition, script order, integrity guarantee, `<prefix>_redact` signature, path syntax, `clear_text`, marker shape and caveats, re-run rule (Req 1 AC15), once-per-subject erasure (Req 2 AC9, Req 8 AC4, NFR Usability). `Scripts` remarks gain the marker paragraph. `ImmutabilityScripts` remarks gain the V002 admission rule.
+- XML docs: role model, runner precondition, script order, integrity guarantee, `<prefix>_redact` signature, path syntax, `clear_text`, marker shape and caveats incl. the object or array collapse (Req 2 AC10), re-run rule (Req 1 AC15), once-per-subject erasure (Req 2 AC9, Req 8 AC4, NFR Usability). `Scripts` remarks gain the marker paragraph. `ImmutabilityScripts` remarks gain the V002 admission rule.
 
 ### `ReservedRecordGuard` (internal, writer)
 
@@ -247,12 +247,15 @@ public sealed class AuditReservedRecordException : ArgumentException
 ### Marker (Req 2)
 
 ```
-{"$redacted": n}     n: integer >= 1
+"$redacted:<n>"     JSON string, n: integer >= 1, decimal, no sign, no leading zeros
 ```
+
+- Built as `to_jsonb('$redacted:' || n)`. A scalar, so `AuditDiff` compares it as a leaf: marker vs marker with different `n` reports (`Changed`, `<path>`), never a path below it (Req 2 AC3).
+- A replaced object or array becomes a string. Changes inside it collapse into one pair at its path: `Changed` for different `n`, `Added`/`Removed` unchanged when one side is absent, none for equal `n` (Req 2 AC10). Intended: the inner structure is itself personal data. `""` makes the whole snapshot a JSON string.
 
 - `n` assigned per pattern index (path as given). Domain: kept matches of that pattern across the subject's non-record rows. Order: first occurrence by `(created_at, id, side)`, `before` = 0, `after` = 1. Equal values (`jsonb =`) share `n`. `dense_rank()` over first occurrence.
 - Re-run with same paths: markers are the matched values, first occurrence order unchanged, so each marker maps to itself. Record rows are skipped. Second identical call changes nothing and returns 0 (Req 1 AC15).
-- Literal `{"$redacted": n}` in data is matched and ranked like any value. Indistinguishable from a marker (Req 2 AC7).
+- Literal string `"$redacted:<n>"` in data is matched and ranked like any value. Indistinguishable from a marker (Req 2 AC7).
 
 ### Match plan (D4)
 
@@ -308,8 +311,8 @@ Fixture: existing `PostgreSqlFixture` (`postgres:17.11`). DDL only through acces
 - `CommittedScriptsTests` (extend, D10).
 
 ### Integration
-- `RedactionPathTests`: Req 1 AC5–AC11, AC15, Req 2 AC1–AC7. Nested, array index, `*` over array and object, `""`, `~0`/`~1`, leading-zero index no match, malformed paths (`paths[i]` in message, nothing changed), absent kept, `null` kept, marker ordinals across rows and partitions, `1` vs `1.0` same `n`, literal marker in data, second identical call changes nothing and returns 0 (with `clear_text` true, `""` and `/*`).
-- `RedactionDiffTests`: for every seeded row, (`Kind`, `Path`) set from `AuditDiff.CompareUtf8` equal before and after redaction, incl. keyed-array registration with `*` paths (Req 2 AC3).
+- `RedactionPathTests`: Req 1 AC5–AC11, AC15, Req 2 AC1–AC7. Nested, array index, `*` over array and object, `""`, `~0`/`~1`, leading-zero index no match, malformed paths (`paths[i]` in message, nothing changed), absent kept, `null` kept, marker ordinals across rows and partitions, `1` vs `1.0` same `n`, literal `"$redacted:<n>"` string in data, marker bytes equal `"$redacted:<n>"` exactly, second identical call changes nothing and returns 0 (with `clear_text` true, `""` and `/*`).
+- `RedactionDiffTests`: for every seeded row with scalar targets, (`Kind`, `Path`) set from `AuditDiff.CompareUtf8` exactly equal before and after redaction, incl. marker vs marker reporting (`Changed`, `/email`) and nothing below it, and keyed-array registration with `*` paths (Req 2 AC1, AC3). Collapse case: a targeted object or array with inner changes (`Changed` and `Added` below it) reports exactly one (`Changed`, `<path>`) after redaction, and one side absent keeps `Added`/`Removed` at `<path>` (Req 2 AC10).
 - `RedactionScopeTests`: other subject, same type with id prefix, same id other type byte-equal in every column. NG1 columns unchanged (Req 9 AC3).
 - `RedactionClearTextTests`: Req 9 AC4.
 - `RedactionRecordTests`: Req 3, Req 9 AC6. Record field values incl. `$redaction`, `rows` count excluding record rows, earlier and current record rows byte-equal after later calls with `clear_text` true, `""`, `/*`, record rows absent from ordinals, rollback with caller, two calls (two subjects) in one transaction commit and roll back together (Req 4 AC3), missing partition for `created_at` raises and changes nothing.
@@ -325,7 +328,7 @@ None. Benchmarks and docs recipes P7.
 
 ## Risks
 
-- **R1.** Keyed arrays: a non-wildcard index path (`/contacts/0/phone`) on an array the reader diffs by key can mark different elements in `before` and `after`, so the diff shows a change that was not there. Redacting a registered key member turns keys into objects and forces whole-array fallback. XML docs: use `*` for keyed arrays and never target a key member.
+- **R1.** Keyed arrays: a non-wildcard index path (`/contacts/0/phone`) on an array the reader diffs by key can mark different elements in `before` and `after`, so the diff shows a change that was not there. Redacting a registered key member turns keys into marker strings, which changes the key type of non-string keys. XML docs: use `*` for keyed arrays and never target a key member.
 - **R2.** Large subject histories are loaded into function memory once (D6). Accepted: operator path, one subject.
 - **R3.** Superuser or definer member can forge the GUC (F5) or insert records as owner. Covered by NG11 and D8.
 - **R4.** Record `paths` and `comment` are never redactable. A path naming a personal value (object keyed by e-mail) persists forever. Mitigation: docs (Req 3 AC10), `*` in paths.
@@ -335,6 +338,7 @@ None. Benchmarks and docs recipes P7.
 1. [x] **Q1 Req 1 AC15 vs Req 3 AC4. Superseded by item 2.** Ruling 2026-12-09: O1. Req 1 AC15 amended: rows that existed before the first call stay byte-equal, a second identical call changes at most the first call's record row. Req 3 AC4 kept. Re-run rule documented in the `COMMENT ON FUNCTION` and XML docs. Applied: Marker data model, `V003` component, accessor XML docs, `RedactionPathTests`.
 2. [x] **Correction (Pernix Architect, 2026-12-09), supersedes Q1 ruling.** Record rows never redactable. Reserved shape `before` NULL + top-level `"$redaction"` in `after`. `<prefix>_redact` skips it, `V002` rejects changes to it. Req 1 AC15 restored (second identical call changes nothing). Mandatory `V003` adds `BEFORE INSERT` trigger `<prefix>_reserve_record` (ownership test, no GUC). Writer rejects the shape with `AuditReservedRecordException` before send. Docs: record `paths` hold no personal data. No other public API name change. Applied: Overview, F9, Integration Points, Architecture, call sequence, `V003`, `V002` body, `ReservedRecordGuard`, `SqlTemplates`, Data Models, D9, D11, D12, Error Handling, Testing, R4.
 3. [x] **Approval change (2026-12-09).** Named writer error is a named exception type: public `sealed AuditReservedRecordException : ArgumentException` mirroring `AuditNulCharacterException` (`ParamName` `entry`/`entries`, `Index`). Within the Architect's named-error ruling, no re-approval needed. Applied: Overview, `ReservedRecordGuard`, D12, Error Handling, Testing.
+4. [x] **Ruling (Pernix Architect, 2026-12-09), supersedes the `{"$redacted": n}` object marker.** O1: scalar string marker `"$redacted:<n>"`. Reason: the task 5 diff tests showed the unchanged `AuditDiff` descends into an object marker, so a marker-vs-marker change reported (`Changed`, `/email/$redacted`) instead of (`Changed`, `/email`), breaking Req 2 AC1/AC3. Caveat becomes: a literal string `"$redacted:<n>"` in real data reads the same. A redacted object or array becomes a string, so its inner paths collapse into one `Changed` at its path. Intended, since the inner structure is itself personal data. No core change. `V003` builds the marker with `to_jsonb('$redacted:' || n)`. Applied: Integration Points, call sequence step 4, accessor XML docs, Marker data model, `RedactionPathTests`, `RedactionDiffTests`, R1.
 
 ## Links
 

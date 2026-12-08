@@ -1,8 +1,8 @@
 ---
 status: approved
 createdAt: 2026-12-08T23:09:47Z
-updatedAt: 2026-12-08T23:27:56Z
-approvedAt: 2026-12-08T23:27:56Z
+updatedAt: 2026-12-08T23:58:16Z
+approvedAt: 2026-12-08T23:58:16Z
 ---
 
 # Requirements: Sanctioned redaction of personal data (Pernix.AuditTrail.PostgreSql, P6)
@@ -31,7 +31,7 @@ Implements `pernix-architecture/blocks/audit-trail.md` direction point 7, within
 - **G2.** Each redaction call inserts one audit row recording it, in same transaction. Redaction and its record commit or roll back together. Record rows are evidence of erasure: never redacted, never cleared, and insertable only by `<prefix>_redact` (mandatory insert trigger) and rejected early by the writer.
 - **G3.** Immutability `V002` replaces `<prefix>_reject_change()` via `CREATE OR REPLACE` (same name, same signature) so it admits UPDATE of `before`, `after`, `description`, `comment` only inside `<prefix>_redact`. Everything else still rejected. No trigger disable, drop or `session_replication_role`.
 - **G4.** A redaction privileges script, per the `PrivilegesScript` pattern, gives redaction rights to a NOLOGIN definer role and an EXECUTE-only caller role, neither the app role. App role cannot EXECUTE `<prefix>_redact`.
-- **G5.** After redaction, diff of every redacted row reports `added`/`removed`/`changed` at the same paths as before redaction, and absent stays distinct from `null`.
+- **G5.** After redaction, diff of every redacted row reports `added`/`removed`/`changed` at the same paths as before redaction, except that changes inside a redacted object or array collapse to its path (Req 2 AC10), and absent stays distinct from `null`.
 - **G6.** Testcontainers tests on real PostgreSQL prove G1–G5 with trigger installed and absent, on partitions created before and after install.
 
 ## Non-goals
@@ -80,15 +80,16 @@ Implements `pernix-architecture/blocks/audit-trail.md` direction point 7, within
 
 #### Acceptance Criteria
 
-1. Marker SHALL be the JSON object `{"$redacted": n}`, `n` a positive integer.
+1. Marker SHALL be the JSON string `"$redacted:<n>"`, `<n>` a positive integer in decimal without sign or leading zeros (`"$redacted:1"`). The marker is a scalar, so the unchanged core diff compares it as a leaf and never reports a path below it.
 2. WHEN redacting THEN function SHALL assign `n` per target path as given (wildcards included), over all present non-null values it matches in the subject's non-record rows in `(created_at, id)` order, `before` before `after` within a row: first distinct value gets 1, the next distinct value 2, and equal values (`jsonb` equality) get equal `n`.
-3. WHEN row diffed after redaction THEN `AuditDiff.CompareUtf8(before, after)` SHALL report the same set of (`Kind`, `Path`) pairs as before redaction, except paths below a replaced value, which collapse into the replaced value's path.
+3. WHEN row diffed after redaction THEN `AuditDiff.CompareUtf8(before, after)` SHALL report exactly the same set of (`Kind`, `Path`) pairs as before redaction, except paths below a replaced object or array, which collapse per AC10. A change between two markers at `/email` SHALL report (`Changed`, `/email`).
 4. WHEN a targeted path is present on one side and absent on the other THEN change SHALL stay `Added` or `Removed`. Absent SHALL never become present or `null`.
 5. WHEN targeted value is JSON `null` THEN it SHALL stay `null`.
-6. Marker SHALL NOT carry anything derived from the original: no hash, no length, no prefix, no type. Only equality between values under one target path within one subject stays visible.
-7. A literal `{"$redacted": n}` in adopter data reads the same as a marker. Package SHALL NOT distinguish them and SHALL NOT reject such data on write.
+6. Marker SHALL NOT carry anything derived from the original: no hash, no length, no prefix of the value, no type. Only equality between values under one target path within one subject stays visible.
+7. A literal string `"$redacted:<n>"` in adopter data reads the same as a marker. Package SHALL NOT distinguish them and SHALL NOT reject such data on write.
 8. Core package (`Pernix.AuditTrail`) and reader SHALL need no change.
-9. XML docs on the `V003` accessor path (`AuditTrailSchema.Scripts` remarks) SHALL document marker shape, `n` assignment, that equality is visible within one subject, and that a literal `{"$redacted": n}` is indistinguishable from a marker.
+9. XML docs on the `V003` accessor path (`AuditTrailSchema.Scripts` remarks) SHALL document marker shape, `n` assignment, that equality is visible within one subject, that a literal string `"$redacted:<n>"` is indistinguishable from a marker, and the collapse of AC10.
+10. WHEN a replaced value is an object or array THEN it SHALL become a marker string, so changes inside it collapse into one pair at its path: `Changed` when both sides are replaced with different `n`, `Added` or `Removed` as before when one side is absent, none when `n` is equal. Intended: the inner structure is itself personal data. `""` turns the whole snapshot into a marker string.
 
 ### Requirement 3: Redaction is recorded
 
@@ -182,7 +183,7 @@ Implements `pernix-architecture/blocks/audit-trail.md` direction point 7, within
 2. Each test of AC3–AC10 SHALL run with immutability scripts installed and absent, unless the AC names one.
 3. Tests SHALL prove redaction changes only rows of the targeted subject: rows of another subject, a subject with same type and id prefix, and same id under another type stay byte-equal in every column, `clear_text` true included.
 4. Tests SHALL prove `clear_text`: true sets `description` and `comment` to `NULL` on every row of the subject, false leaves them unchanged, path set empty with true clears text only, path set empty with false raises `22023`. Columns of NG1 stay equal in all cases.
-5. Tests SHALL prove Req 1 AC5–AC15 and Req 2 AC1–AC7: marker shape and `n` assignment across rows, diff pairs equal before and after redaction, absent vs `null` kept, nested, array and wildcard paths, whole-snapshot `""`, second identical call changes nothing and returns 0 (with `clear_text` true and `""` included), literal `{"$redacted": n}` in data left as is.
+5. Tests SHALL prove Req 1 AC5–AC15 and Req 2 AC1–AC7, AC10: marker shape and `n` assignment across rows, diff pairs exactly equal before and after redaction, collapse of a redacted object or array into one `Changed` at its path, absent vs `null` kept, nested, array and wildcard paths, whole-snapshot `""`, second identical call changes nothing and returns 0 (with `clear_text` true and `""` included), literal string `"$redacted:<n>"` in data left as is.
 6. Tests SHALL prove redaction is recorded: one record row per call, field values per Req 3 AC2 including `clear_text` in `after`, in same transaction, rolled back with caller, no redacted value in it. Earlier and current record rows stay byte-equal under later calls with `clear_text` true, `""` and `/*`, and are excluded from `rows` and from marker ordinals. With trigger installed, an UPDATE of a record row is rejected `23001`, inside redaction (test-only replacement function) and outside.
 7. Tests SHALL prove app role cannot UPDATE, DELETE, TRUNCATE (parent and partition) or EXECUTE `<prefix>_redact`, and caller role cannot UPDATE, DELETE or TRUNCATE directly.
 8. Tests SHALL prove with trigger installed: direct UPDATE by the definer role (via `SET ROLE` from the test superuser) rejected `23001`, DELETE and TRUNCATE rejected inside and outside redaction, change of a non-admitted column inside redaction rejected, `V001`-only trigger fails redaction closed.
@@ -251,7 +252,7 @@ Implements `pernix-architecture/blocks/audit-trail.md` direction point 7, within
 Architect rulings 2026-12-09: Q1–Q7 all O1.
 
 1. [x] **Q1 Target path syntax.** O1: JSON Pointer list with `*` wildcard segment, `""` for whole snapshot. Applied: Req 1 AC5–AC6.
-2. [x] **Q2 Replacement value and diff interaction.** O1: equality-preserving marker `{"$redacted": n}`, `null` and absent kept, no core change. Caveat accepted: equality visible within one subject. Literal `{"$redacted": n}` in data reads the same, documented. Applied: Req 2, NG5, Usability.
+2. [x] **Q2 Replacement value and diff interaction.** O1: equality-preserving marker, `null` and absent kept, no core change. Caveat accepted: equality visible within one subject. Marker shape superseded by item 11: scalar string `"$redacted:<n>"`, not the object `{"$redacted": n}`. Applied: Req 2, NG5, Usability.
 3. [x] **Q3 .NET API surface.** O1: none beyond script accessors. Applied: NG4, Req 4.
 4. [x] **Q4 Record row shape.** O1: adopter `action` and `created_at` arguments, `after` = `{"redaction":{"paths","clear_text","rows"}}`. Applied: Req 3 AC2. Member renamed to `$redaction` by item 10.
 5. [x] **Q5 Role model.** O1: NOLOGIN definer role plus EXECUTE-only caller role. Applied: Req 7, Security.
@@ -260,6 +261,7 @@ Architect rulings 2026-12-09: Q1–Q7 all O1.
 8. [x] **Addition: free text.** Required `clear_text` boolean sets `description` and `comment` to `NULL` on the subject's rows. `V002` admits those columns under the same inside-redact rule. Flag recorded in record row `after`. `subject_id`, `actor_id`, `on_behalf_of` not redacted, P7 docs require opaque identifiers. Applied: NG1, Req 1 AC3, AC8, AC12–AC13, Req 3 AC2, AC4, Req 5 AC2–AC3, Req 7 AC4, Req 9 AC4, AC6.
 9. [x] **Amendment (design Q1, 2026-12-09). Superseded by item 10.** O1: Req 1 AC15 amended. Rows that existed before the first call stay byte-equal, a second identical call changes at most the first call's record row. Req 3 AC4 kept. Re-run rule documented in the redact SQL comment and XML docs. Applied: Req 1 AC15.
 10. [x] **Correction (Pernix Architect, 2026-12-09), supersedes item 9.** Redaction record rows are never redactable, they are the evidence of erasure. Reserved shape: `before` NULL, `after` object with top-level `"$redaction"`. `<prefix>_redact` skips them, `V002` rejects any change to them. Req 1 AC15 restored to "second identical call changes nothing". Mandatory `V003` adds a `BEFORE INSERT` row trigger admitting the shape only when `current_user` owns `<prefix>_redact` (GUC does not count). Writer rejects the shape early with a named error, `AuditReservedRecordException : ArgumentException` (approval change 2026-12-09: a named error in this package is a named exception type, as `AuditNulCharacterException`). Docs: record `paths` must not contain personal data. Applied: Introduction, G2, NG8, Req 1 AC4, AC12–AC15, Req 2 AC2, Req 3 AC2, AC4, AC5, AC9, AC10, Req 5 AC10, Req 9 AC5, AC6, AC11–AC13, Req 10, Req 11, NFR.
+11. [x] **Ruling (Pernix Architect, 2026-12-09), supersedes the `{"$redacted": n}` object marker of Q2.** O1: scalar string marker `"$redacted:<n>"`. Reason: the task 5 diff tests showed the unchanged `AuditDiff` descends into an object marker, so a marker-vs-marker change reported (`Changed`, `/email/$redacted`) instead of (`Changed`, `/email`), breaking Req 2 AC1/AC3. Caveat becomes: a literal string `"$redacted:<n>"` in real data reads the same. A redacted object or array becomes a string, so its inner paths collapse into one `Changed` at its path. Intended, since the inner structure is itself personal data. No core change. Applied: G5, Req 2 AC1, AC3, AC6, AC7, AC9, AC10, Req 9 AC5, Q2.
 
 ## Links
 
