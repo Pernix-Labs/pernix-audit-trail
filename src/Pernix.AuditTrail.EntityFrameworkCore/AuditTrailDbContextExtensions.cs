@@ -45,10 +45,14 @@ public static class AuditTrailDbContextExtensions
     /// writes without the queued entries. While EF still holds that transaction, the next <c>SaveChanges[Async]</c>,
     /// <c>EnqueueAudit</c>, <c>IAuditTrailWriter.AppendAsync(DbContext, ...)</c> or <c>Commit[Async]</c> discards the
     /// entries and throws <see cref="AuditTrailQueueReason.BypassedCommit"/>. Once EF has disposed the transaction, or
-    /// the context is disposed, only the Warning is logged. For transactions completed outside EF, write with
+    /// the context is disposed, only the Warning is logged. A raw <c>COMMIT</c> followed by a new transaction on the same
+    /// connection passed to <c>Database.UseTransaction</c> is not detected when the provider returns the same
+    /// <c>DbTransaction</c> instance (Npgsql): <c>CommitAsync</c> writes the entries in the new transaction, not the one
+    /// that committed the business writes. For transactions completed outside EF, write with
     /// <c>IAuditTrailWriter.AppendAsync(DbContext, ...)</c> before completing them. See
     /// <c>pernix-architecture/adr/0001-transactional-row-writer-pattern.md</c>, "Clarification (2026-12-08): EF-invisible
-    /// commits and savepoints" and "Amendment (2026-12-09): precise limits of the EF clarification".
+    /// commits and savepoints" and "Amendment (2026-12-09): precise limits of the EF clarification", bullet "Rebinding
+    /// after a raw commit is not detected".
     /// </para>
     /// <para>
     /// The queue keeps a reference to <paramref name="entry"/> and its snapshot buffers until the transaction commits or

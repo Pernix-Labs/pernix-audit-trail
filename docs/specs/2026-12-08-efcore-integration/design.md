@@ -1,7 +1,7 @@
 ---
-status: approved
+status: pending-review
 createdAt: 2026-12-08T21:58:03Z
-updatedAt: 2026-12-08T22:11:34Z
+updatedAt: 2026-12-08T22:26:06Z
 approvedAt: 2026-12-08T22:02:24Z
 ---
 
@@ -261,7 +261,7 @@ No EF model, entity, table or migration (Req 2 AC7, G5). Queue is in-memory per 
 - **D2.** One exception type + public enum in its own file (`AuditTrailQueueReason.cs`), values from 1, internal ctor (requirements Q3 ruling).
 - **D3.** Queue as scoped service in EF's internal provider, aliased as `IResettableService` (outbox). Pooling and dispose reset for free. Internal provider shared across configurations (Req 8 AC6).
 - **D4 (F7).** Savepoint events carry no name. Queue keeps a LIFO stack of queue lengths for adopter savepoints: create → push, rollback-to → truncate to top and keep it (SQL keeps the savepoint), release → pop. Savepoint events inside `SaveChanges` are EF's own (F6) and ignored: no entry is enqueued inside a save, so truncating there is a no-op, and ignoring keeps EF's unreleased savepoint after a failed save off the stack. Limit: rollback or release of an adopter savepoint that is not the most recent live one is misattributed (see Q1).
-- **D5 (F3, F8).** Bypass detected only while EF still holds the bound transaction (`CurrentTransaction.TransactionId == boundTxId`) and its `DbTransaction` is completed. Once EF disposes it (`await using`), a bypassed commit and an uncommitted dispose look the same (both completed, `CurrentTransaction` null), so the queue falls back to Warning via `Sync` (Req 4 AC6). `BeginTransaction` / `UseTransaction` while EF holds the transaction hit EF's own error first (F8). Detection points: `SaveChanges[Async]`, `EnqueueAudit`, `AppendAsync(DbContext, …)`, `Commit[Async]`. See Q2.
+- **D5 (F3, F8).** Bypass detected only while EF still holds the bound transaction (`CurrentTransaction.TransactionId == boundTxId`) and its `DbTransaction` is completed. Once EF disposes it (`await using`), a bypassed commit and an uncommitted dispose look the same (both completed, `CurrentTransaction` null), so the queue falls back to Warning via `Sync` (Req 4 AC6). `BeginTransaction` / `UseTransaction` while EF holds the transaction hit EF's own error first (F8). Detection points: `SaveChanges[Async]`, `EnqueueAudit`, `AppendAsync(DbContext, …)`, `Commit[Async]`. Not detected (pinned in `BypassedCommitTests`, task 5): raw `COMMIT` while EF holds the transaction, then a new `DbTransaction` on the same connection passed to `UseTransaction`. Npgsql returns the same `NpgsqlTransaction` instance, so EF treats `UseTransaction` as a no-op with no event, the completion probe sees it live again, and `CommitAsync` writes the queue in the new database transaction, not the one that committed the business rows. Ruling (Pernix Architect, O1): same residual gap as any commit EF never saw. Documented on `EnqueueAudit`, `AppendAsync(DbContext, …)` and here, no provider-specific transaction-id check (package stays provider-neutral). See Q2.
 - **D6.** `AppendAsync(DbContext, …)` runs the read-only bypass check when the context has a queue. It never enqueues or writes queued entries. See Q3.
 - **D7.** EF rollback after a bypassed commit: Warning + clear, no throw. Throwing from rollback paths (catch blocks, dispose) hides the original error.
 - **D8.** Bypass check runs before poison check at commit, so a bypass is reported as `BypassedCommit`, not as the writer's completed-transaction error.
@@ -274,7 +274,7 @@ No EF model, entity, table or migration (Req 2 AC7, G5). Queue is in-memory per 
 2. **Writer failure at `CommitAsync`** (NUL, missing partition, privilege, connection): writer exception unchanged, no commit, queue cleared, transaction poisoned. Business writes roll back when adopter disposes or rolls back (Req 4 AC3).
 3. **Writer failure in `AppendAsync(DbContext, …)`**: propagates unchanged. Adopter decides transaction fate (core contract).
 4. **Entries dropped without commit** (dispose, pool return, retry attempt, transaction ended outside EF and disposed): Warning `AuditEntriesDiscarded`, count + context type.
-5. **Bypassed commit, EF already disposed the transaction**: Warning only. Residual gap stated in XML docs, cites `pernix-architecture/adr/0001-transactional-row-writer-pattern.md` section "Clarification (2026-12-08): EF-invisible commits and savepoints" (point 4) and its "Amendment (2026-12-09): precise limits of the EF clarification" (Req 4 AC8).
+5. **Bypassed commit, EF already disposed the transaction**: Warning only. **Bypassed commit, then same-connection `UseTransaction` rebind on Npgsql** (D5): no error, no Warning, queue written in the new transaction. Ruling: residual gap, documented, no provider-specific check. Residual gap stated in XML docs, cites `pernix-architecture/adr/0001-transactional-row-writer-pattern.md` section "Clarification (2026-12-08): EF-invisible commits and savepoints" (point 4) and its "Amendment (2026-12-09): precise limits of the EF clarification", including bullet "Rebinding after a raw commit is not detected" (Req 4 AC8).
 6. **Failed `SaveChanges` caught by adopter, then `CommitAsync`**: entries enqueued before the save are written (adopter chose to commit). XML note.
 
 ## Testing Strategy

@@ -17,6 +17,13 @@ public static class AuditTrailWriterDbContextExtensions
     /// connection. Writer exceptions propagate unchanged and the caller decides the transaction's fate.
     /// </para>
     /// <para>
+    /// The bypass check misses a raw <c>COMMIT</c> followed by a new transaction on the same connection passed to
+    /// <c>Database.UseTransaction</c> when the provider returns the same <c>DbTransaction</c> instance (Npgsql). The
+    /// write then goes to the new transaction. See <c>pernix-architecture/adr/0001-transactional-row-writer-pattern.md</c>,
+    /// "Amendment (2026-12-09): precise limits of the EF clarification", bullet "Rebinding after a raw commit is not
+    /// detected".
+    /// </para>
+    /// <para>
     /// Inside a <c>TransactionScope</c>, EF has no current transaction. Use
     /// <c>IAuditTrailWriter.AppendEnlistedAsync(context.Database.GetDbConnection(), ...)</c>.
     /// </para>
@@ -49,6 +56,13 @@ public static class AuditTrailWriterDbContextExtensions
     /// transactions from <c>Database.UseTransaction</c>, and is the path for transactions committed outside EF: call it
     /// before completing them. The package never begins, commits, rolls back, disposes or enlists the transaction, and
     /// never opens the connection. Writer exceptions propagate unchanged and the caller decides the transaction's fate.
+    /// </para>
+    /// <para>
+    /// The bypass check misses a raw <c>COMMIT</c> followed by a new transaction on the same connection passed to
+    /// <c>Database.UseTransaction</c> when the provider returns the same <c>DbTransaction</c> instance (Npgsql). The
+    /// write then goes to the new transaction. See <c>pernix-architecture/adr/0001-transactional-row-writer-pattern.md</c>,
+    /// "Amendment (2026-12-09): precise limits of the EF clarification", bullet "Rebinding after a raw commit is not
+    /// detected".
     /// </para>
     /// <para>
     /// Inside a <c>TransactionScope</c>, EF has no current transaction. Use
