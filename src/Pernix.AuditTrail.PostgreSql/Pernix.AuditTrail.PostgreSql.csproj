@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Pernix.AuditTrail.PostgreSql</PackageId>
     <PackageTags>$(PackageTags);postgresql</PackageTags>
@@ -16,6 +17,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Pernix.AuditTrail\Pernix.AuditTrail.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Sql\Mandatory\*.sql" LogicalName="Pernix.AuditTrail.PostgreSql.Sql.Mandatory.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Sql\Immutability\*.sql" LogicalName="Pernix.AuditTrail.PostgreSql.Sql.Immutability.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Sql\Privileges\*.sql" LogicalName="Pernix.AuditTrail.PostgreSql.Sql.Privileges.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
