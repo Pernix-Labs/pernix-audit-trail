@@ -42,3 +42,6 @@ run: run_35312a19a30e
 - 2026-12-09T00:07:01Z note — closeout review: 4 minor findings + verifier AC10 test gap -> rework task_a1ae3c6c4842
 - 2026-12-09T00:09:15Z note — review rework 754d434 merged in place, all suites green (333/1008/117)
 - 2026-12-09T00:09:47Z gate — ask gate_ef5c7981b797 on task_a82ded59b1df (status completed): PR https://github.com/Pernix-Labs/pernix-audit-trail/pull/8 verdict
+- 2026-12-09T00:13:25Z gate — PR verdict review-comments (foreman): per-parameter role validation advice
+- 2026-12-09T00:14:58Z note — PR review rework 5c7d74c: per-parameter role advice, unit 333 / PostgreSql 1010 green
+- 2026-12-09T00:14:58Z gate — ask gate_0fdef6925279 on task_a82ded59b1df (status completed): PR #8 updated, verdict
