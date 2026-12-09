@@ -18,7 +18,8 @@ namespace Pernix.AuditTrail.PostgreSql;
 /// <para>
 /// Each read runs one command, served by one index per partition. PostgreSQL stores <c>created_at</c> with microsecond
 /// precision, so window bounds are compared at microsecond precision. A cursor is bound to this reader's table, read,
-/// filters, window and direction. A bad or foreign cursor throws <see cref="AuditInvalidCursorException"/> before any
+/// filters, window and direction. The table is compared as written, so a cursor issued for <c>audit</c> is rejected
+/// with <see cref="AuditInvalidCursorException"/> by a reader for <c>public.audit</c>. A bad or foreign cursor throws <see cref="AuditInvalidCursorException"/> before any
 /// SQL runs. The reader performs no authorization and never calls <c>Prepare()</c>: the SQL texts are fixed, so Npgsql
 /// auto-prepare applies when the adopter enables it.
 /// </para>

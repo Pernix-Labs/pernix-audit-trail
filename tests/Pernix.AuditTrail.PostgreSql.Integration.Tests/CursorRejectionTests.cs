@@ -89,6 +89,18 @@ public sealed class CursorRejectionTests(PostgreSqlFixture postgres)
         await AssertRejectedAsync(() => Read(otherReader, otherConnection, null, query, cursor));
     }
 
+    [Fact]
+    public async Task Cursor_from_unqualified_table_is_rejected_by_qualified_reader()
+    {
+        using var db = await SeededAsync(qualified: false);
+        await using var connection = await db.OpenAsync();
+        var cursor = await CursorAsync(new PostgreSqlAuditTrailReader(AuditTable.Parse(db.Table.Name)), connection, Base);
+        var qualified = new PostgreSqlAuditTrailReader(AuditTable.Parse($"{db.Schema}.{db.Table.Name}"));
+
+        Assert.NotNull((await Read(qualified, connection, null, Base, null)).NextCursor);
+        await AssertRejectedAsync(() => Read(qualified, connection, null, Base, cursor));
+    }
+
     [Theory]
     [MemberData(nameof(TamperData))]
     public async Task Tampered_cursor_is_rejected(string tamper)
@@ -236,9 +248,9 @@ public sealed class CursorRejectionTests(PostgreSqlFixture postgres)
         Assert.Equal("cursor", exception.ParamName);
     }
 
-    private async Task<AuditDatabase> SeededAsync()
+    private async Task<AuditDatabase> SeededAsync(bool qualified = true)
     {
-        var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
+        var db = await AuditDatabase.CreateAsync(postgres, qualified: qualified, fixedMonths: 1);
         await WriteEachAsync(db,
         [
             (ThisMonth, Entry("order", "a", "r0", scope: "s1")),
