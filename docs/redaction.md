@@ -36,8 +36,8 @@ Three distinct roles. All must exist before the redaction privileges script runs
 | Role | Login | Privileges after the scripts |
 |---|---|---|
 | App role (`appRole`) | Yes | `SELECT` and `INSERT` on the table, `USAGE` on the `id` sequence. No `EXECUTE` on `<prefix>_redact`. |
-| Definer role (`definerRole`) | `NOLOGIN` | Owns `<prefix>_redact`. `SELECT`, `INSERT` and `UPDATE (before, after, description, comment)` on the table, `USAGE` on the `id` sequence. Nothing else. |
-| Caller role (`callerRole`) | Yes | `EXECUTE` on `<prefix>_redact` only. No table privilege, so its direct UPDATE, DELETE and TRUNCATE fail with SQLSTATE `42501`. |
+| Definer role (`definerRole`) | `NOLOGIN` | Owns `<prefix>_redact`. `SELECT`, `INSERT` and `UPDATE (before, after, description, comment)` on the table, `USAGE` on the `id` sequence, `USAGE` on the table's schema. Nothing else. |
+| Caller role (`callerRole`) | Yes | `EXECUTE` on `<prefix>_redact` and `USAGE` on the table's schema. No table privilege, so its direct UPDATE, DELETE and TRUNCATE fail with SQLSTATE `42501`. |
 
 `RedactionPrivilegesScript` makes the definer role the owner of the function, revokes `EXECUTE` from `PUBLIC` and the app role, grants `EXECUTE` to the caller role, and revokes all table privileges from definer and caller before granting the ones above.
 
@@ -81,7 +81,7 @@ RETURNS integer
 | Argument | Required | Meaning |
 |---|---|---|
 | `subject_type`, `subject_id` | Yes, non-empty | The subject. Every row whose type and id equal these byte-wise (`COLLATE "C"`) is redacted, regardless of `created_at`, except record rows. |
-| `paths` | Yes | JSON Pointers into `before` and `after`. `""` is the whole snapshot, `~0` and `~1` escape `~` and `/`, a segment `*` matches every member or element at that level. A member literally named `*` cannot be targeted. |
+| `paths` | No | NULL counts as empty. May be empty when `clear_text` is `true`. A NULL element raises SQLSTATE `22023`. JSON Pointers into `before` and `after`. `""` is the whole snapshot, `~0` and `~1` escape `~` and `/`, a segment `*` matches every member or element at that level. A member literally named `*` cannot be targeted. |
 | `clear_text` | Yes, not NULL | `true` also sets `description` and `comment` to NULL on the subject's rows. `false` leaves them. |
 | `action` | Yes, non-empty | `action` of the record row. The library defines no action names. |
 | `actor_id` | Yes, non-empty | `actor_id` of the record row. |
@@ -90,7 +90,7 @@ RETURNS integer
 
 It returns the number of the subject's rows in which `before`, `after`, `description` or `comment` changed. Record rows never count.
 
-Argument errors raise SQLSTATE `22023` and change nothing: a required argument NULL or empty, a path that is not a JSON Pointer (the message names the path index, never a value), or `paths` empty with `clear_text` false.
+Argument errors raise SQLSTATE `22023` and change nothing: a required argument NULL or empty, a path that is NULL or not a JSON Pointer (the message names the path index, never a value), or `paths` NULL or empty with `clear_text` false.
 
 The record row routes by its `created_at`. If no partition covers it, the call raises and changes nothing. See [Partitions](partitions.md).
 
@@ -160,7 +160,7 @@ foreach (var record in page.Records)
 
 ## Erasing a person
 
-One call covers one subject. To erase a person, find every subject that holds their data through `IAuditTrailReader` and call `<prefix>_redact` once per subject. The calls may share one transaction, so they commit or roll back together.
+One call covers one subject. To erase a person, find every subject that holds their data through `IAuditTrailReader` and call `<prefix>_redact` once per subject. The reads need `SELECT`, which the caller role lacks, so run them on an app-role connection. Run the redact calls on a caller-role connection. The redact calls may share one transaction on that connection, so they commit or roll back together. The reads are not part of it.
 
 ```csharp
 var reader = new PostgreSqlAuditTrailReader(AuditTable.Parse("audit.audit_trail"));
@@ -170,7 +170,7 @@ string? cursor = null;
 do
 {
     var page = await reader.BySubjectIdPrefixAsync(
-        connection, transaction, "customer", "c-1042", '/', window, AuditReadDirection.OldestFirst, 1000, cursor, ct);
+        appConnection, null, "customer", "c-1042", '/', window, AuditReadDirection.OldestFirst, 1000, cursor, ct);
     foreach (var record in page.Records)
     {
         subjects.Add(record.Subject);
@@ -180,10 +180,13 @@ do
 }
 while (cursor is not null);
 
+await using var transaction = await callerConnection.BeginTransactionAsync(ct);
 foreach (var subject in subjects)
 {
-    // One audit.audit_trail_redact call per subject, on the same transaction.
+    // One audit.audit_trail_redact call per subject on callerConnection, in this transaction.
 }
+
+await transaction.CommitAsync(ct);
 ```
 
 Which reads find a person's subjects depends on how the adopter keys subjects. `BySubjectAsync`, `BySubjectTypeAsync`, `BySubjectIdPrefixAsync` and `ByScopesAsync` are available. The window must stay fixed across the pages of one read.

@@ -12,7 +12,7 @@ The audit table is partitioned by month on `created_at` and ships no default par
 | `<prefix>_partition_headroom()` | Months covered | Read-only. Counts consecutive months after the current UTC month that have a partition. Stops at 1200 and returns 1200 when coverage goes further. |
 | `<prefix>_month_covered(month_start timestamptz)` | `boolean` | Whether one partition's bounds cover the whole month starting at `month_start`. Used by both functions above. |
 
-All three use the database clock (`now()`) with `TimeZone = 'UTC'`.
+`<prefix>_create_partitions` and `<prefix>_partition_headroom` use the database clock (`now()`). `<prefix>_month_covered` takes its month as an argument and never reads the clock. All three run with `TimeZone = 'UTC'`.
 
 `<prefix>_create_partitions`:
 
