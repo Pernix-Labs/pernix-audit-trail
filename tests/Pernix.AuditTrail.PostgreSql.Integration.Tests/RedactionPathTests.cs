@@ -259,8 +259,22 @@ internal static class RedactionSql
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    // Mid-month UTC, months after the current one. AuditDatabase creates partitions for the current month and the next.
+    // Mid-month UTC, months after the TestClock base month. AuditDatabase creates fixed partitions for the base month and the next.
     public static DateTimeOffset At(int months, int minutes = 0) => ReaderSeed.MidMonth(months).AddMinutes(minutes);
+
+    // Mid-month UTC, months after a DB month such as the one CreatePartitionsAsync returns.
+    public static DateTimeOffset At(DateTimeOffset month, int months, int minutes = 0) =>
+        month.AddMonths(months).AddDays(14).AddHours(12).AddMinutes(minutes);
+
+    // Runs the partition helper and returns its UTC month, read from now() in the same statement (D9).
+    public static async Task<DateTimeOffset> CreatePartitionsAsync(AuditDatabase db, NpgsqlConnection connection, int monthsAhead)
+    {
+        await using var command = new NpgsqlCommand(
+            $"SELECT {db.Object("create_partitions")}({monthsAhead}), date_trunc('month', now() AT TIME ZONE 'UTC')", connection);
+        await using var reader = await command.ExecuteReaderAsync(Ct);
+        await reader.ReadAsync(Ct);
+        return new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime(1), DateTimeKind.Utc));
+    }
 
     public static async Task<long> InsertAsync(
         AuditDatabase db,

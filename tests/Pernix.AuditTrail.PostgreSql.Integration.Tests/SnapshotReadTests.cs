@@ -14,7 +14,7 @@ public sealed class SnapshotReadTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Absent_and_json_null_slots_read_back_distinct()
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         await WriteEachAsync(db,
         [
             (T, Snapshots("absent-null", null, "null")),
@@ -39,7 +39,7 @@ public sealed class SnapshotReadTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Changes_equal_AuditDiff_Compare_on_the_written_snapshots_despite_jsonb_normalisation()
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         (string Tag, string? Before, string? After)[] cases =
         [
             ("reordered", """{ "b": 1,  "a": { "y": 2, "x": 3 }, "z": [1, 2] }""", """{"z":[1,2],"a":{"x":3,"y":2},"b":1}"""),
@@ -67,7 +67,7 @@ public sealed class SnapshotReadTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Every_column_round_trips()
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var at = T.AddTicks(1_234_567).ToOffset(TimeSpan.FromHours(3));
         var full = new AuditEntry(
             new AuditSubject("order", "order-ü-1"),

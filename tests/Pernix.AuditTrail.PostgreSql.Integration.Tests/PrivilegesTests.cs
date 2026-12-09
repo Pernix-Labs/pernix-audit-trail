@@ -32,7 +32,7 @@ public sealed class PrivilegesTests(PostgreSqlFixture postgres)
         var (db, role) = await CreateAsync(qualified);
         using var cleanup = db;
         await using var connection = await db.OpenAsync();
-        var month = await CurrentUtcMonthAsync(connection);
+        var month = TestClock.MonthStart().UtcDateTime;
         await ExecuteAsync(connection, $"SET ROLE {role}");
 
         await InsertAsync(db, connection, month);
@@ -47,7 +47,7 @@ public sealed class PrivilegesTests(PostgreSqlFixture postgres)
         var (db, role) = await CreateAsync(qualified);
         using var cleanup = db;
         await using var connection = await db.OpenAsync();
-        var month = await CurrentUtcMonthAsync(connection);
+        var month = TestClock.MonthStart().UtcDateTime;
         await InsertAsync(db, connection, month);
         Assert.Equal(0L, await TriggerCountAsync(db, connection));
         await ExecuteAsync(connection, $"SET ROLE {role}");
@@ -111,9 +111,6 @@ public sealed class PrivilegesTests(PostgreSqlFixture postgres)
 
     private static Task<long> TriggerCountAsync(AuditDatabase db, NpgsqlConnection connection) =>
         ScalarAsync<long>(connection, $"SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE c.relnamespace = '{db.Schema}'::regnamespace AND NOT t.tgisinternal AND t.tgname <> '{db.Prefix}_reserve_record'");
-
-    private static Task<DateTime> CurrentUtcMonthAsync(NpgsqlConnection connection) =>
-        ScalarAsync<DateTime>(connection, "SELECT date_trunc('month', now() AT TIME ZONE 'UTC')");
 
     private static async Task<T> ScalarAsync<T>(NpgsqlConnection connection, string sql)
     {

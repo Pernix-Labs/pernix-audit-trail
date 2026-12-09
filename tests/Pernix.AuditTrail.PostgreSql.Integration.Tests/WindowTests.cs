@@ -19,7 +19,7 @@ public sealed class WindowTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Row_at_from_is_included_and_row_at_to_is_excluded(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var written = await WriteEachAsync(db,
         [
             (T.AddTicks(-10), Entry("order", "1", "before-from")),
@@ -41,7 +41,7 @@ public sealed class WindowTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Non_utc_offsets_are_compared_as_instants(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var written = await WriteEachAsync(db,
         [
             (T.AddHours(-1), Entry("order", "1", "before")),
@@ -66,7 +66,7 @@ public sealed class WindowTests(PostgreSqlFixture postgres)
     [InlineData(10, false)]
     public async Task Sub_microsecond_from_is_truncated_to_the_microsecond(int ticks, bool included)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         await WriteAsync(db, T, Entry("order", "1", "row"));
 
         foreach (var read in ReadData)
@@ -84,7 +84,7 @@ public sealed class WindowTests(PostgreSqlFixture postgres)
     [InlineData(10, true)]
     public async Task Sub_microsecond_to_is_truncated_to_the_microsecond(int ticks, bool included)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         await WriteAsync(db, T, Entry("order", "1", "row"));
 
         foreach (var read in ReadData)
@@ -135,7 +135,7 @@ public sealed class WindowTests(PostgreSqlFixture postgres)
     private async Task<TException> RejectedAsync<TException>(string read, AuditTimeWindow window, AuditReadDirection direction, int pageSize)
         where TException : Exception
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var reader = new PostgreSqlAuditTrailReader(AuditTable.Parse($"{db.Schema}.missing"));
         await using var connection = await db.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync(Ct);

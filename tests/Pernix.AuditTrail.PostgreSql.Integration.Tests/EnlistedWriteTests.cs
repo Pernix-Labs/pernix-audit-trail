@@ -9,7 +9,7 @@ namespace Pernix.AuditTrail.PostgreSql.Integration.Tests;
 
 public sealed class EnlistedWriteTests(PostgreSqlFixture postgres)
 {
-    private static readonly DateTimeOffset Now = MidMonth(DateTimeOffset.UtcNow);
+    private static readonly DateTimeOffset Now = TestClock.MidMonth();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -215,9 +215,6 @@ public sealed class EnlistedWriteTests(PostgreSqlFixture postgres)
     }
 
     private static TransactionScope Scope() => new(TransactionScopeAsyncFlowOption.Enabled);
-
-    private static DateTimeOffset MidMonth(DateTimeOffset now) =>
-        new(now.Year, now.Month, 15, 10, 20, 30, TimeSpan.Zero);
 
     private static AuditEntry Entry(string subjectId) =>
         new(new AuditSubject("order", subjectId), "updated", new AuditActor("u1"), 1);

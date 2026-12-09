@@ -233,7 +233,7 @@ public sealed class ReadPlanTests(ReadPlanTests.SeededDatabase seeded) : IClassF
 
         public async ValueTask InitializeAsync()
         {
-            Database = await AuditDatabase.CreateAsync(postgres, monthsAhead: Partitions - 1);
+            Database = await AuditDatabase.CreateAsync(postgres, fixedMonths: Partitions - 1);
             const int batches = Rows / BatchSize;
             for (var b = 0; b < batches; b++)
             {

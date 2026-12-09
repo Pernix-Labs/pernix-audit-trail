@@ -17,7 +17,7 @@ public sealed class ScopeReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Returns_only_matching_scopes_across_two_partitions(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var written = await WriteEachAsync(db,
         [
             (ThisMonth.AddHours(2), Entry("order", "1", "a", scope: "tenant-1")),
@@ -47,7 +47,7 @@ public sealed class ScopeReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Duplicate_scopes_return_each_row_once(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var written = await WriteEachAsync(db,
         [
             (ThisMonth, Entry("order", "1", "a", scope: "s1")),
@@ -67,7 +67,7 @@ public sealed class ScopeReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Null_scope_is_excluded_unless_opted_in_and_then_returned_once(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var written = await WriteEachAsync(db,
         [
             (ThisMonth, Entry("order", "1", "scoped-a", scope: "s1")),
@@ -89,7 +89,7 @@ public sealed class ScopeReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Unscoped_and_scoped_rows_sharing_created_at_page_once_in_keyset_order(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var before = await WriteAsync(db, ThisMonth, Entry("order", "1", "before", scope: "s1"));
         var tie = await WriteBatchAsync(db, ThisMonth.AddMinutes(1),
         [
@@ -118,7 +118,7 @@ public sealed class ScopeReadTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Set_of_100_is_accepted_and_101_rejected()
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var scopes = Enumerable.Range(0, 101).Select(i => $"s{i}").ToArray();
         var written = await WriteEachAsync(db,
         [
@@ -144,7 +144,7 @@ public sealed class ScopeReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Reordered_set_continues_paging_with_the_same_cursor(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var written = await WriteEachAsync(db,
         [
             (ThisMonth, Entry("order", "1", "a", scope: "s1")),

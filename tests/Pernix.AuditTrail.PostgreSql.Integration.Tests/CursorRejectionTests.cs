@@ -137,7 +137,7 @@ public sealed class CursorRejectionTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Valid_cursor_on_missing_table_sends_sql_and_aborts_the_transaction()
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var missing = AuditTable.Parse($"{db.Schema}.missing");
         var reader = new PostgreSqlAuditTrailReader(missing);
         await using var connection = await db.OpenAsync();
@@ -238,7 +238,7 @@ public sealed class CursorRejectionTests(PostgreSqlFixture postgres)
 
     private async Task<AuditDatabase> SeededAsync()
     {
-        var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         await WriteEachAsync(db,
         [
             (ThisMonth, Entry("order", "a", "r0", scope: "s1")),

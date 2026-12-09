@@ -17,7 +17,7 @@ public sealed class PrefixReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Prefix_matches_the_id_and_its_children_across_two_partitions(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var written = await WriteEachAsync(db,
         [
             (ThisMonth.AddHours(2), Entry("order", "order-1", "self")),
@@ -49,7 +49,7 @@ public sealed class PrefixReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Nested_levels_match_their_own_subtree(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         await WriteEachAsync(db,
         [
             (ThisMonth, Entry("node", "a", "a")),
@@ -76,7 +76,7 @@ public sealed class PrefixReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Separator_excludes_ids_with_the_byte_below_or_above_it(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         await WriteEachAsync(db,
         [
             (ThisMonth, Entry("t", "tenant", "self")),
@@ -98,7 +98,7 @@ public sealed class PrefixReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Multi_byte_separator_and_prefix_match_byte_wise(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         await WriteEachAsync(db,
         [
             (ThisMonth, Entry("t", "ü", "u-self")),
@@ -128,7 +128,7 @@ public sealed class PrefixReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Like_wildcards_and_backslash_match_literally(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         await WriteEachAsync(db,
         [
             (ThisMonth, Entry("t", "a%", "percent")),
@@ -159,7 +159,7 @@ public sealed class PrefixReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Separator_inside_the_prefix_matches_literally(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         await WriteEachAsync(db,
         [
             (ThisMonth, Entry("t", "x/y", "self")),
@@ -180,7 +180,7 @@ public sealed class PrefixReadTests(PostgreSqlFixture postgres)
     [InlineData("/", '/')]
     public async Task Prefix_ending_with_the_separator_throws_naming_prefix(string prefix, char separator)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var reader = new PostgreSqlAuditTrailReader(db.Table);
         await using var connection = await db.OpenAsync();
 

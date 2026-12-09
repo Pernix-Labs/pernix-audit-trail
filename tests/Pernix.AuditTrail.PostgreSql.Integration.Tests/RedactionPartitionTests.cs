@@ -13,17 +13,18 @@ public sealed class RedactionPartitionTests(PostgreSqlFixture postgres)
     [MemberData(nameof(Setups))]
     public async Task Subject_rows_across_months_are_all_redacted_in_one_call(bool immutability, bool qualified)
     {
-        using var db = await CreateAsync(immutability, qualified);
+        using var db = await CreateAsync(immutability, qualified, fixedMonths: null);
         await using var connection = await db.OpenAsync();
-        await RedactionSql.ExecuteAsync(connection, $"SELECT {db.Object("create_partitions")}(3)");
+        var current = await RedactionSql.CreatePartitionsAsync(db, connection, 3);
         for (var month = 0; month < 4; month++)
         {
-            await RedactionSql.InsertAsync(db, connection, RedactionSql.At(month), "person", "1", null, $$"""{"x": "v{{month}}"}""");
+            await RedactionSql.InsertAsync(
+                db, connection, RedactionSql.At(current, month), "person", "1", null, $$"""{"x": "v{{month}}"}""");
         }
 
         await RedactionSql.ExecuteAsync(connection, $"SET ROLE {db.Redaction!.Value.Caller}");
 
-        Assert.Equal(4, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/x"], false));
+        Assert.Equal(4, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/x"], false, RedactionSql.At(current, 0, 30)));
 
         await RedactionSql.ExecuteAsync(connection, "RESET ROLE");
         Assert.Equal(
@@ -44,13 +45,14 @@ public sealed class RedactionPartitionTests(PostgreSqlFixture postgres)
     [MemberData(nameof(Setups))]
     public async Task Partition_created_by_helper_after_install_accepts_redaction_and_rejects_direct_changes(bool immutability, bool qualified)
     {
-        using var db = await CreateAsync(immutability, qualified);
+        using var db = await CreateAsync(immutability, qualified, fixedMonths: null);
         var (app, definer, caller) = db.Redaction!.Value;
         await using var connection = await db.OpenAsync();
-        var at = RedactionSql.At(3);
+        Assert.Equal(
+            0L, await RedactionSql.ScalarAsync<long>(connection, $"SELECT count(*) FROM pg_inherits WHERE inhparent = to_regclass('{db.Table}')"));
+        var current = await RedactionSql.CreatePartitionsAsync(db, connection, 3);
+        var at = RedactionSql.At(current, 3);
         var partition = Partition(db, at);
-        Assert.True(await RedactionSql.ScalarAsync<bool>(connection, $"SELECT to_regclass('{partition}') IS NULL"));
-        await RedactionSql.ExecuteAsync(connection, $"SELECT {db.Object("create_partitions")}(3)");
         await RedactionSql.InsertAsync(db, connection, at, "person", "1", null, """{"x": "v"}""", "d", "c");
 
         foreach (var role in new[] { app, definer, caller })
@@ -73,7 +75,7 @@ public sealed class RedactionPartitionTests(PostgreSqlFixture postgres)
         }
 
         await RedactionSql.ExecuteAsync(connection, $"SET ROLE {caller}");
-        Assert.Equal(1, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/x"], true, RedactionSql.At(3, 5)));
+        Assert.Equal(1, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/x"], true, RedactionSql.At(current, 3, 5)));
         await RedactionSql.ExecuteAsync(connection, "RESET ROLE");
 
         Assert.Equal([(null, """{"x": "$redacted:1"}""")], await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
@@ -101,9 +103,13 @@ public sealed class RedactionPartitionTests(PostgreSqlFixture postgres)
         Assert.Equal(rows, await RedactionSql.RowsAsync(db, connection, "person", "1"));
     }
 
-    private Task<AuditDatabase> CreateAsync(bool immutability, bool qualified) =>
+    private Task<AuditDatabase> CreateAsync(bool immutability, bool qualified, int? fixedMonths = 1) =>
         AuditDatabase.CreateAsync(
-            postgres, qualified: qualified, immutability: immutability, redaction: AuditDatabase.NewRedactionRoles());
+            postgres,
+            qualified: qualified,
+            fixedMonths: fixedMonths,
+            immutability: immutability,
+            redaction: AuditDatabase.NewRedactionRoles());
 
     private static string Partition(AuditDatabase db, DateTimeOffset at) => $"{db.Schema}.{db.Prefix}_{at:yyyy_MM}";
 
