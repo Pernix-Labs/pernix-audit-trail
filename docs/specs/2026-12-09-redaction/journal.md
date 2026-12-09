@@ -1,0 +1,47 @@
+# Journal: 2026-12-09-redaction
+run: run_35312a19a30e
+
+- 2026-12-08T23:07:28Z run-created — run_35312a19a30e
+- 2026-12-08T23:07:28Z supervised — task task_efdab5afcd76 dispatch ctx_28a99ca2228c
+- 2026-12-08T23:11:25Z gate — ask gate_5c1f57d9e21d on task_15663faaacb8 (status completed): requirements review, Q1-Q7 open
+- 2026-12-08T23:12:36Z gate — requirements approve (foreman): Q1-Q7 O1; add clear_text flag (description, comment); fold rulings before design
+- 2026-12-08T23:14:24Z note — requirements rulings folded, status approved
+- 2026-12-08T23:21:22Z gate — ask gate_a6a9029321fe on task_d10c66285b0b (status completed): design review, Q1 AC15 vs Req 3 AC4
+- 2026-12-08T23:21:59Z gate — design approve (foreman): Q1 O1, amend Req 1 AC15, keep Req 3 AC4, document in redact docs
+- 2026-12-08T23:22:27Z note — requirements flipped to draft for Req 1 AC15 amendment (design Q1 ruling)
+- 2026-12-08T23:22:48Z note — requirements re-approved (AC15 amended), design approved
+- 2026-12-08T23:22:59Z note — foreman correction supersedes design Q1: record rows unredactable, V003 BEFORE INSERT guard, writer rejects reserved shape; requirements and design back to draft
+- 2026-12-08T23:26:41Z gate — ask gate_4a65af9e84a5 on task_7938a1c1df73 (status completed): re-approve requirements + design after record-row correction
+- 2026-12-08T23:27:15Z gate — requirements + design re-approved (foreman), writer error becomes public sealed AuditReservedRecordException : ArgumentException, no re-approval needed
+- 2026-12-08T23:27:56Z note — requirements and design approved (AuditReservedRecordException folded)
+- 2026-12-08T23:30:13Z gate — ask gate_21d86c9b6773 on task_1d1247234f17 (status completed): tasks.md review, 5 tasks
+- 2026-12-08T23:30:31Z gate — tasks.md approve (foreman)
+- 2026-12-08T23:30:33Z dag-materialized — 5 created, 0 replaced, 0 orphaned, 0 unchanged (map: .claude/orca-spec/runs/run_35312a19a30e/dag-map.json)
+- 2026-12-08T23:34:35Z worker_done — coord 1, sha 55127dd, guard + exception, 644/644 green
+- 2026-12-08T23:34:36Z verify-minted — coord 1 round 1, task task_2b33b0424a7e
+- 2026-12-08T23:35:25Z verdict — coord 1 APPROVE
+- 2026-12-08T23:35:39Z worker_done — coord 2, sha 1a219e9, privileges template + accessor, 1096 green
+- 2026-12-08T23:35:39Z verify-minted — coord 2 round 1, task task_4dc7acf641e1
+- 2026-12-08T23:36:41Z verdict — coord 2 APPROVE
+- 2026-12-08T23:45:15Z worker_done — coord 3, sha e56ae7a, V003/V002/tests 818 green; PrivilegesTests touched outside Files; mixed-case prefix bug in grant script left to task 4
+- 2026-12-08T23:45:16Z verify-minted — coord 3 round 1, task task_dbab44939a79
+- 2026-12-08T23:46:53Z verdict — coord 3 APPROVE
+- 2026-12-08T23:50:13Z worker_done — coord 4, sha f202b76, 118 security tests, 936 green; mixed-case prefix defect not addressed
+- 2026-12-08T23:50:13Z verify-minted — coord 4 round 1, task task_148b2e9c636c
+- 2026-12-08T23:51:11Z note — coord 4 follow-up fix bf3f8d3 (mixed-case prefix fold in grant_redaction_roles.sql), verify covers f202b76..bf3f8d3
+- 2026-12-08T23:52:19Z verdict — coord 4 APPROVE
+- 2026-12-08T23:55:18Z gate — ask null on task_8a5d55a8de8b (status dispatched): marker object makes diff report one level deeper on marker-vs-marker changes
+- 2026-12-08T23:55:27Z note — escalation: marker object makes diff report one level deeper on marker-vs-marker changes (Req 2 AC1/AC3); asked foreman, coord 5 continues other tests
+- 2026-12-08T23:55:58Z gate — marker shape ruling (foreman, Pernix Architect): O1 scalar string "$redacted:<n>"; requirements + design back to draft
+- 2026-12-08T23:57:57Z gate — ask on marker docs revision: requirements + design pending-review
+- 2026-12-08T23:58:16Z gate — marker docs re-approved (foreman); add XML/SQL doc sentence on typed reads of redacted rows (task 5)
+- 2026-12-08T23:59:13Z worker_done — coord 5, sha 1134380, string marker + 4 test classes + typed-read caveat, all suites green
+- 2026-12-08T23:59:13Z verify-minted — coord 5 round 1, task task_9ecf2eb62386
+- 2026-12-09T00:00:52Z verdict — coord 5 APPROVE
+- 2026-12-09T00:02:16Z closeout — all 5 coords approved, closeout a12a359
+- 2026-12-09T00:07:01Z note — closeout review: 4 minor findings + verifier AC10 test gap -> rework task_a1ae3c6c4842
+- 2026-12-09T00:09:15Z note — review rework 754d434 merged in place, all suites green (333/1008/117)
+- 2026-12-09T00:09:47Z gate — ask gate_ef5c7981b797 on task_a82ded59b1df (status completed): PR https://github.com/Pernix-Labs/pernix-audit-trail/pull/8 verdict
+- 2026-12-09T00:13:25Z gate — PR verdict review-comments (foreman): per-parameter role validation advice
+- 2026-12-09T00:14:58Z note — PR review rework 5c7d74c: per-parameter role advice, unit 333 / PostgreSql 1010 green
+- 2026-12-09T00:14:58Z gate — ask gate_0fdef6925279 on task_a82ded59b1df (status completed): PR #8 updated, verdict

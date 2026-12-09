@@ -4,17 +4,22 @@ namespace Pernix.AuditTrail.PostgreSql.Integration.Tests;
 
 // A unique schema with the audit DDL applied only through AuditTrailSchema. Connections default search_path to it.
 // Each schema has its own pool. Dispose clears it to keep the suite under the server max_connections.
+// Redaction roles are cluster-wide: CreateAsync creates them, Dispose drops them.
 internal sealed class AuditDatabase : IDisposable
 {
     private readonly string connectionString;
 
-    private AuditDatabase(string connectionString, string schema, AuditTable table, string prefix)
+    private AuditDatabase(
+        string connectionString, string schema, AuditTable table, string prefix, (string App, string Definer, string Caller)? redaction)
     {
         this.connectionString = connectionString;
         Schema = schema;
         Table = table;
         Prefix = prefix;
+        Redaction = redaction;
     }
+
+    public (string App, string Definer, string Caller)? Redaction { get; }
 
     public string Schema { get; }
 
@@ -32,12 +37,13 @@ internal sealed class AuditDatabase : IDisposable
         string? namePrefix = null,
         int? monthsAhead = 1,
         bool immutability = false,
-        string? appRole = null)
+        string? appRole = null,
+        (string App, string Definer, string Caller)? redaction = null)
     {
         var schema = "s_" + Guid.NewGuid().ToString("N")[..16];
         var builder = new NpgsqlConnectionStringBuilder(postgres.ConnectionString) { SearchPath = schema };
         var table = AuditTable.Parse(qualified ? $"{schema}.{tableName}" : tableName);
-        var database = new AuditDatabase(builder.ConnectionString, schema, table, namePrefix ?? table.Name);
+        var database = new AuditDatabase(builder.ConnectionString, schema, table, namePrefix ?? table.Name, redaction);
 
         await using var connection = await database.OpenAsync();
         await ExecuteAsync(connection, $"CREATE SCHEMA {schema}");
@@ -54,9 +60,23 @@ internal sealed class AuditDatabase : IDisposable
             }
         }
 
+        if (redaction is { } roles)
+        {
+            await ExecuteAsync(
+                connection,
+                $"CREATE ROLE {roles.App} NOLOGIN; CREATE ROLE {roles.Definer} NOLOGIN; CREATE ROLE {roles.Caller} NOLOGIN; GRANT {roles.Definer} TO current_user");
+            appRole ??= roles.App;
+        }
+
         if (appRole is not null)
         {
             await ExecuteAsync(connection, AuditTrailSchema.PrivilegesScript(table, appRole, namePrefix));
+        }
+
+        if (redaction is { } granted)
+        {
+            await ExecuteAsync(
+                connection, AuditTrailSchema.RedactionPrivilegesScript(table, granted.App, granted.Definer, granted.Caller, namePrefix));
         }
 
         if (monthsAhead is { } n)
@@ -74,10 +94,27 @@ internal sealed class AuditDatabase : IDisposable
         return connection;
     }
 
+    // Unique role names for CreateAsync(redaction: ...).
+    public static (string App, string Definer, string Caller) NewRedactionRoles()
+    {
+        var id = Guid.NewGuid().ToString("N")[..12];
+        return ($"ra_{id}", $"rd_{id}", $"rc_{id}");
+    }
+
     public void Dispose()
     {
         using var connection = new NpgsqlConnection(connectionString);
         NpgsqlConnection.ClearPool(connection);
+        if (Redaction is { } roles)
+        {
+            connection.Open();
+            using var command = new NpgsqlCommand(
+                $"DROP OWNED BY {roles.App}, {roles.Definer}, {roles.Caller}; DROP ROLE {roles.App}, {roles.Definer}, {roles.Caller}",
+                connection);
+            command.ExecuteNonQuery();
+            connection.Close();
+            NpgsqlConnection.ClearPool(connection);
+        }
     }
 
     private static async Task ExecuteAsync(NpgsqlConnection connection, string sql)

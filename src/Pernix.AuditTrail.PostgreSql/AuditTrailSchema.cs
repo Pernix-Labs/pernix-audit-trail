@@ -7,8 +7,9 @@ namespace Pernix.AuditTrail.PostgreSql;
 /// <remarks>
 /// <para>
 /// Integrity: with <see cref="PrivilegesScript"/> applied, the table is append-only for the app role (INSERT and SELECT
-/// only). With <see cref="ImmutabilityScripts"/> applied, UPDATE, DELETE and TRUNCATE are rejected for every role. Neither
-/// is tamper-evident: the table owner can drop or disable triggers and a superuser can bypass them.
+/// only). With <see cref="ImmutabilityScripts"/> applied, UPDATE, DELETE and TRUNCATE are rejected for every role, except
+/// the UPDATE made by <c>&lt;prefix&gt;_redact</c>. Neither is tamper-evident: the table owner can drop or disable triggers
+/// and a superuser can bypass them.
 /// </para>
 /// <para>
 /// Partitions: the table is partitioned by month on <c>created_at</c> and ships no default partition. An insert whose
@@ -33,7 +34,8 @@ public static class AuditTrailSchema
     /// <summary>
     /// Returns the mandatory scripts <c>V001</c> to <c>V</c><see cref="Version"/> in version order, rendered for
     /// <paramref name="table"/> and <paramref name="namePrefix"/>: the <c>id</c> sequence, the table partitioned by month on
-    /// <c>created_at</c>, the read indexes, the partition helper and the headroom function. Returns a new list on every call.
+    /// <c>created_at</c>, the read indexes, the partition helper, the headroom function, the redaction function and the
+    /// redaction record insert guard. Returns a new list on every call.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -51,6 +53,34 @@ public static class AuditTrailSchema
     /// <c>&lt;prefix&gt;_partition_headroom()</c> is read-only. Alert when it drops below the months you keep ahead: a missing
     /// partition fails every insert for that month (see <see cref="AuditTrailSchema"/>). It counts at most 1200 months and
     /// returns 1200 when coverage goes further, for example a partition bounded <c>TO ('infinity')</c>.
+    /// </para>
+    /// <para>
+    /// <c>V003</c> creates <c>&lt;prefix&gt;_redact(…)</c>, <c>SECURITY DEFINER</c> with <c>EXECUTE</c> revoked from
+    /// <c>PUBLIC</c>, the one sanctioned mutation of audit rows. Grant it with <see cref="RedactionPrivilegesScript"/>,
+    /// which documents the signature and path syntax. It replaces matched values in <c>before</c> and <c>after</c> of every
+    /// row of one subject and returns the number of rows changed.
+    /// </para>
+    /// <para>
+    /// Marker: each matched present non-null value becomes the JSON string <c>"$redacted:n"</c>. <c>n</c> is an integer
+    /// from 1, numbered per path as given (wildcards included) over the subject's rows in <c>(created_at, id)</c> order,
+    /// <c>before</c> before <c>after</c>: the first distinct value gets 1, the next 2, and equal values (<c>jsonb</c>
+    /// equality, so <c>1</c> and <c>1.0</c> are equal) share <c>n</c>. <c>n</c> is assigned over the rows present at the
+    /// call: a later call on the same subject does not unify rows added since with markers already written, so an equal
+    /// value in a later row can get a new <c>n</c>. The marker carries nothing else from the value, so
+    /// the field-level diff of each row keeps its changed paths, absent stays absent and JSON <c>null</c> stays
+    /// <c>null</c>. A redacted object or array becomes a string, so changes inside it collapse into one change at its
+    /// path: its inner structure is itself personal data. Equality of redacted values under one path stays visible within
+    /// one subject. A literal string <c>"$redacted:n"</c> in data is indistinguishable from a marker and is accepted on
+    /// write. Redacted rows may not deserialize into the original typed snapshot, because a redacted member or a whole
+    /// snapshot becomes a marker string: read history as raw JSON or through the diff, and tolerate marker strings in
+    /// typed reads.
+    /// </para>
+    /// <para>
+    /// Reserved record shape: <c>before</c> SQL NULL and <c>after</c> a JSON object with a top-level <c>"$redaction"</c>
+    /// member. Each call of <c>&lt;prefix&gt;_redact</c> inserts one such record row. Record rows are never redacted or
+    /// cleared. <c>V003</c> also creates the <c>BEFORE INSERT</c> row trigger <c>&lt;prefix&gt;_reserve_record</c>, cloned to
+    /// every partition, which rejects any insert of that shape with SQLSTATE <c>42501</c> unless the current role owns
+    /// <c>&lt;prefix&gt;_redact</c>. The writer rejects it before sending with <see cref="AuditReservedRecordException"/>.
     /// </para>
     /// </remarks>
     /// <param name="table">The audit table, as given to the writer.</param>
@@ -74,8 +104,8 @@ public static class AuditTrailSchema
     /// <remarks>
     /// <para>
     /// Installs <c>&lt;prefix&gt;_reject_change()</c> and two triggers on the table: <c>&lt;prefix&gt;_no_update_delete</c>
-    /// (row level, cloned to every partition) and <c>&lt;prefix&gt;_no_truncate</c> (statement level). Any role's UPDATE,
-    /// DELETE or TRUNCATE on the table or a partition fails with SQLSTATE <c>23001</c>, message prefix
+    /// (row level, cloned to every partition) and <c>&lt;prefix&gt;_no_truncate</c> (statement level). With <c>V001</c>, any
+    /// role's UPDATE, DELETE or TRUNCATE on the table or a partition fails with SQLSTATE <c>23001</c>, message prefix
     /// <c>audit rows are append-only</c>. INSERT is unaffected.
     /// </para>
     /// <para>
@@ -90,6 +120,18 @@ public static class AuditTrailSchema
     /// <para>
     /// Not tamper-evident: the table owner can drop or disable the triggers and a superuser can set
     /// <c>session_replication_role</c>.
+    /// </para>
+    /// <para>
+    /// <c>V002</c> replaces <c>&lt;prefix&gt;_reject_change()</c> in place (<c>CREATE OR REPLACE</c>, same name and
+    /// signature, no trigger dropped or disabled) so it admits one UPDATE only: one made inside <c>&lt;prefix&gt;_redact</c>
+    /// (transaction-local setting raised by the function and the current role owning the function) that changes only
+    /// <c>before</c>, <c>after</c>, <c>description</c> and <c>comment</c>, on a row that is not a redaction record and does
+    /// not become one. Every other UPDATE, and every DELETE and TRUNCATE, stays rejected with SQLSTATE <c>23001</c>.
+    /// </para>
+    /// <para>
+    /// Order: apply immutability <c>V002</c> after mandatory <c>V003</c> from <see cref="Scripts"/> and after immutability
+    /// <c>V001</c>. Applied earlier, it fails at apply time with SQLSTATE <c>55000</c>. With <c>V001</c> only,
+    /// <c>&lt;prefix&gt;_redact</c> fails with SQLSTATE <c>23001</c> and changes nothing.
     /// </para>
     /// </remarks>
     /// <param name="table">The audit table, as given to <see cref="Scripts"/>.</param>
@@ -124,22 +166,141 @@ public static class AuditTrailSchema
     {
         var tableText = TableText(table);
         ArgumentNullException.ThrowIfNull(appRole);
-        if (!Identifier.IsValidPart(appRole))
+        ValidateRole(appRole, nameof(appRole), "Use the writer's own role.");
+        var prefix = Prefix(table, namePrefix);
+        return SqlTemplates.Render(SqlTemplates.Privileges, table.Schema, tableText, prefix, new(App: appRole));
+    }
+
+    /// <summary>
+    /// Returns the redaction privileges script: it makes <paramref name="definerRole"/> the owner of
+    /// <c>&lt;prefix&gt;_redact</c> and lets only <paramref name="callerRole"/> execute it. The script is unversioned and
+    /// re-runnable. All three roles must exist.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Role model. The app role keeps the grants of <see cref="PrivilegesScript"/> (INSERT and SELECT) and gets no
+    /// <c>EXECUTE</c> on <c>&lt;prefix&gt;_redact</c>. The definer role is <c>NOLOGIN</c>, owns the function and holds
+    /// <c>SELECT</c>, <c>INSERT</c> and <c>UPDATE (before, after, description, comment)</c> on the parent table and
+    /// <c>USAGE</c> on the <c>id</c> sequence, nothing else. The caller role holds <c>EXECUTE</c> on the function only and no
+    /// table privilege, so its direct UPDATE, DELETE and TRUNCATE fail with SQLSTATE <c>42501</c>. The script revokes
+    /// <c>EXECUTE</c> from <c>PUBLIC</c> and the app role, and revokes all table privileges from the definer and caller
+    /// before granting.
+    /// </para>
+    /// <para>
+    /// The script is one <c>DO</c> block and grants nothing when a check fails. It raises SQLSTATE <c>0LP01</c>, naming the
+    /// roles, when the app role is a member of the definer or caller role, either of them is a member of the app role, the
+    /// caller role is a member of the definer role, the definer role can log in, or the app role owns
+    /// <c>&lt;prefix&gt;_redact</c>. It raises SQLSTATE <c>55000</c> when <c>&lt;prefix&gt;_redact</c> is missing.
+    /// </para>
+    /// <para>
+    /// Script order: apply it after mandatory <c>V003</c> from <see cref="Scripts"/>, after immutability <c>V002</c> when
+    /// <see cref="ImmutabilityScripts"/> are installed, and after <see cref="PrivilegesScript"/>. Rerunning it changes
+    /// nothing.
+    /// </para>
+    /// <para>
+    /// Runner precondition: the role applying the script must own <c>&lt;prefix&gt;_redact</c> and be able to
+    /// <c>SET ROLE</c> to the definer role (a superuser, or a member of the definer role), because transferring ownership
+    /// requires it. Typical: the table owner granted membership in the <c>NOLOGIN</c> definer role. The script grants the
+    /// definer <c>CREATE</c> on the table's schema for the transfer only, and revokes it again.
+    /// </para>
+    /// <para>
+    /// Integrity: with the immutability scripts installed, the only UPDATE the trigger admits is one made by
+    /// <c>&lt;prefix&gt;_redact</c> that changes only <c>before</c>, <c>after</c>, <c>description</c> and <c>comment</c>.
+    /// DELETE and TRUNCATE stay rejected. Not tamper-evident: a superuser or a member of the definer role can bypass it.
+    /// </para>
+    /// <para>
+    /// Function: <c>&lt;prefix&gt;_redact(subject_type text, subject_id text, paths text[], clear_text boolean, action text,
+    /// actor_id text, created_at timestamptz, actor_type text DEFAULT NULL, on_behalf_of text DEFAULT NULL, scope text
+    /// DEFAULT NULL, correlation_id text DEFAULT NULL, source text DEFAULT NULL, comment text DEFAULT NULL)</c> returns the
+    /// number of rows it changed. It redacts every row of one subject in one statement, in the caller's transaction.
+    /// </para>
+    /// <para>
+    /// Paths are JSON Pointers into <c>before</c> and <c>after</c>: <c>""</c> is the whole snapshot, <c>~0</c> and
+    /// <c>~1</c> escape <c>~</c> and <c>/</c>, a segment <c>*</c> matches every member or element. Absent targets and JSON
+    /// <c>null</c> are left as they are. <c>clear_text</c> true also sets <c>description</c> and <c>comment</c> to NULL.
+    /// </para>
+    /// <para>
+    /// Each matched value becomes the JSON string marker <c>"$redacted:n"</c>, <c>n</c> an integer from 1, numbered per path
+    /// in order of first occurrence over the subject's rows. Equal values share a marker, so the field-level diff of every
+    /// row keeps the same changed paths, except that changes inside a redacted object or array collapse into one change at
+    /// its path. Caveats: equality of redacted values stays visible within one subject, a literal string
+    /// <c>"$redacted:n"</c> in data is indistinguishable from a marker, and for arrays diffed by key, use <c>*</c> and never
+    /// target the key member.
+    /// </para>
+    /// <para>
+    /// Each call inserts one record row: no <c>before</c> and <c>after</c> <c>{"$redaction": {"paths": [...],
+    /// "clear_text": ..., "rows": n}}</c>. That shape is reserved: only <c>&lt;prefix&gt;_redact</c> writes it, it never
+    /// redacts it, and record <c>paths</c> and <c>comment</c> must hold no personal data because they are never redactable.
+    /// A second identical call changes no row and returns 0. It still inserts its own record row.
+    /// </para>
+    /// <para>
+    /// One call covers one subject. To erase a person, find every subject that holds their data through the reader and call
+    /// <c>&lt;prefix&gt;_redact</c> once per subject. The calls may share one transaction.
+    /// </para>
+    /// </remarks>
+    /// <param name="table">The audit table, as given to <see cref="Scripts"/>.</param>
+    /// <param name="appRole">The role the writer connects as, as given to <see cref="PrivilegesScript"/>.</param>
+    /// <param name="definerRole">
+    /// The <c>NOLOGIN</c> role that owns <c>&lt;prefix&gt;_redact</c>, same grammar as <paramref name="appRole"/>, distinct
+    /// from <paramref name="appRole"/>.
+    /// </param>
+    /// <param name="callerRole">
+    /// The role allowed to execute <c>&lt;prefix&gt;_redact</c>, same grammar as <paramref name="appRole"/>, distinct from
+    /// <paramref name="appRole"/> and <paramref name="definerRole"/>.
+    /// </param>
+    /// <param name="namePrefix">The name prefix, as given to <see cref="Scripts"/>. Defaults to <c>table.Name</c>.</param>
+    /// <returns>The rendered redaction privileges script.</returns>
+    /// <exception cref="ArgumentNullException">A role is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// As for <see cref="PrivilegesScript"/> for each role, or two roles are equal ignoring case, as PostgreSQL folds
+    /// unquoted names: <paramref name="definerRole"/> equal to <paramref name="appRole"/>, or <paramref name="callerRole"/>
+    /// equal to <paramref name="appRole"/> or <paramref name="definerRole"/>.
+    /// </exception>
+    public static string RedactionPrivilegesScript(
+        AuditTable table, string appRole, string definerRole, string callerRole, string? namePrefix = null)
+    {
+        var tableText = TableText(table);
+        ArgumentNullException.ThrowIfNull(appRole);
+        ValidateRole(appRole, nameof(appRole), "Use the writer's own role.");
+        ArgumentNullException.ThrowIfNull(definerRole);
+        ValidateRole(definerRole, nameof(definerRole), "Use a dedicated NOLOGIN role that owns the redaction function, not the app role.");
+        ArgumentNullException.ThrowIfNull(callerRole);
+        ValidateRole(callerRole, nameof(callerRole), "Use a dedicated role for redaction tooling, not the app role.");
+        if (string.Equals(definerRole, appRole, StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException(
-                $"appRole '{appRole}' is invalid. Expected [A-Za-z_][A-Za-z0-9_]* with at most {Identifier.MaxPartLength} characters.",
-                nameof(appRole));
+                $"definerRole '{definerRole}' equals appRole '{appRole}'. The definer must be a separate role.",
+                nameof(definerRole));
         }
 
-        if (Identifier.IsReserved(appRole) || string.Equals(appRole, "public", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(callerRole, appRole, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(callerRole, definerRole, StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException(
-                $"appRole '{appRole}' is a PostgreSQL reserved keyword or 'public', which would grant to every role. Use the writer's own role.",
-                nameof(appRole));
+                $"callerRole '{callerRole}' equals appRole '{appRole}' or definerRole '{definerRole}'. The caller must be a separate role.",
+                nameof(callerRole));
         }
 
         var prefix = Prefix(table, namePrefix);
-        return SqlTemplates.Render(SqlTemplates.Privileges, table.Schema, tableText, prefix, appRole);
+        return SqlTemplates.Render(
+            SqlTemplates.RedactionPrivileges, table.Schema, tableText, prefix, new(appRole, definerRole, callerRole));
+    }
+
+    private static void ValidateRole(string role, string paramName, string advice)
+    {
+        if (!Identifier.IsValidPart(role))
+        {
+            throw new ArgumentException(
+                $"{paramName} '{role}' is invalid. Expected [A-Za-z_][A-Za-z0-9_]* with at most {Identifier.MaxPartLength} characters.",
+                paramName);
+        }
+
+        if (Identifier.IsReserved(role) || string.Equals(role, "public", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(
+                $"{paramName} '{role}' is a PostgreSQL reserved keyword or 'public', which would grant to every role. {advice}",
+                paramName);
+        }
     }
 
     private static AuditSchemaScript[] RenderAll(AuditSchemaScript[] templates, AuditTable table, string? namePrefix)
@@ -150,7 +311,7 @@ public static class AuditTrailSchema
         for (var i = 0; i < templates.Length; i++)
         {
             var template = templates[i];
-            scripts[i] = template with { Sql = SqlTemplates.Render(template.Sql, table.Schema, tableText, prefix, role: null) };
+            scripts[i] = template with { Sql = SqlTemplates.Render(template.Sql, table.Schema, tableText, prefix, default) };
         }
 
         return scripts;

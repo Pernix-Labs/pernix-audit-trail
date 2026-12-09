@@ -18,14 +18,17 @@ public sealed class CommittedScriptsTests : IDisposable
     }
 
     [Fact]
-    public void Package_ships_four_scripts()
+    public void Package_ships_seven_scripts()
     {
         Assert.Equal(
             [
                 $"{SchemaDir}/V001__create_audit_trail.sql",
                 $"{SchemaDir}/V002__partition_functions.sql",
+                $"{SchemaDir}/V003__redaction_function.sql",
                 $"{SchemaDir}/immutability/V001__reject_changes.sql",
+                $"{SchemaDir}/immutability/V002__admit_redaction.sql",
                 $"{SchemaDir}/privileges.sql",
+                $"{SchemaDir}/redaction-privileges.sql",
             ],
             PackageScripts().Keys);
     }
@@ -59,11 +62,11 @@ public sealed class CommittedScriptsTests : IDisposable
     {
         var scripts = PackageScripts();
         Render(root.FullName, scripts);
-        scripts[$"{SchemaDir}/V003__new_script.sql"] = "SELECT 1;\n";
+        scripts[$"{SchemaDir}/V004__new_script.sql"] = "SELECT 1;\n";
 
         var exception = Assert.Throws<InvalidOperationException>(() => Check(root.FullName, scripts));
 
-        Assert.StartsWith($"{SchemaDir}/V003__new_script.sql", exception.Message, StringComparison.Ordinal);
+        Assert.StartsWith($"{SchemaDir}/V004__new_script.sql", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -71,11 +74,11 @@ public sealed class CommittedScriptsTests : IDisposable
     {
         var scripts = PackageScripts();
         Render(root.FullName, scripts);
-        File.WriteAllText(Path.Combine(root.FullName, SchemaDir, "V003__stale.sql"), "SELECT 1;\n");
+        File.WriteAllText(Path.Combine(root.FullName, SchemaDir, "V004__stale.sql"), "SELECT 1;\n");
 
         var exception = Assert.Throws<InvalidOperationException>(() => Check(root.FullName, scripts));
 
-        Assert.StartsWith($"{SchemaDir}/V003__stale.sql", exception.Message, StringComparison.Ordinal);
+        Assert.StartsWith($"{SchemaDir}/V004__stale.sql", exception.Message, StringComparison.Ordinal);
     }
 
     private static Dictionary<string, string> PackageScripts()
@@ -93,6 +96,8 @@ public sealed class CommittedScriptsTests : IDisposable
         }
 
         scripts[$"{SchemaDir}/privileges.sql"] = AuditTrailSchema.PrivilegesScript(table, "audit_app");
+        scripts[$"{SchemaDir}/redaction-privileges.sql"] =
+            AuditTrailSchema.RedactionPrivilegesScript(table, "audit_app", "audit_redact_definer", "audit_redact_caller");
         return scripts;
     }
 
