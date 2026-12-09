@@ -14,32 +14,39 @@ using Perfolizer.Metrology;
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
+BenchPostgres? postgres = null;
+string postgresql;
 try
 {
-    await using var postgres = await BenchPostgres.StartAsync();
-    Console.WriteLine(RunHeader(postgres));
-    var config = DefaultConfig.Instance.WithSummaryStyle(SummaryStyle.Default.WithSizeUnit(SizeUnit.B));
-    BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args, config);
-    return 0;
+    postgres = await BenchPostgres.StartAsync();
+    postgresql = postgres.Describe();
 }
 catch (Exception ex)
 {
-    // Message chain only: no stack, nothing that could carry a connection string.
+    // DB suites then fail in GlobalSetup through BenchPostgres.ConnectionString. Message chain only: nothing that could carry a connection string.
+    Console.Error.WriteLine(BenchPostgres.Unavailable);
     for (var e = ex; e is not null; e = e.InnerException)
     {
         Console.Error.WriteLine($"{e.GetType().Name}: {e.Message}");
     }
 
-    return 1;
+    postgresql = "unavailable";
 }
 
-static string RunHeader(BenchPostgres postgres)
+await using (postgres)
+{
+    Console.WriteLine(RunHeader(postgresql));
+    var config = DefaultConfig.Instance.WithSummaryStyle(SummaryStyle.Default.WithSizeUnit(SizeUnit.B));
+    BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args, config);
+}
+
+static string RunHeader(string postgresql)
 {
     var cpu = HostEnvironmentInfo.GetCurrent().Cpu.Value;
     var ram = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024.0 * 1024 * 1024);
     return $"# commit={Commit()} cpu=\"{cpu.ProcessorName}\" cores={Environment.ProcessorCount} ram={ram:F1}GiB " +
         $"os=\"{RuntimeInformation.OSDescription}\" arch={RuntimeInformation.OSArchitecture} runtime=\"{RuntimeInformation.FrameworkDescription}\" " +
-        $"gc={(GCSettings.IsServerGC ? "server" : "workstation")}/{GCSettings.LatencyMode} postgresql=\"{postgres.Describe()}\"";
+        $"gc={(GCSettings.IsServerGC ? "server" : "workstation")}/{GCSettings.LatencyMode} postgresql=\"{postgresql}\"";
 }
 
 static string Commit()
