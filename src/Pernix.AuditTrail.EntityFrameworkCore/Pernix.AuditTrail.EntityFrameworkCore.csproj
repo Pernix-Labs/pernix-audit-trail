@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests" />
+    <InternalsVisibleTo Include="Pernix.AuditTrail.EntityFrameworkCore.Floor.Integration.Tests" />
   </ItemGroup>
 
 </Project>
