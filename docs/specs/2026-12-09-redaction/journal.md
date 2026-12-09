@@ -35,3 +35,7 @@ run: run_35312a19a30e
 - 2026-12-08T23:55:58Z gate — marker shape ruling (foreman, Pernix Architect): O1 scalar string "$redacted:<n>"; requirements + design back to draft
 - 2026-12-08T23:57:57Z gate — ask on marker docs revision: requirements + design pending-review
 - 2026-12-08T23:58:16Z gate — marker docs re-approved (foreman); add XML/SQL doc sentence on typed reads of redacted rows (task 5)
+- 2026-12-08T23:59:13Z worker_done — coord 5, sha 1134380, string marker + 4 test classes + typed-read caveat, all suites green
+- 2026-12-08T23:59:13Z verify-minted — coord 5 round 1, task task_9ecf2eb62386
+- 2026-12-09T00:00:52Z verdict — coord 5 APPROVE
+- 2026-12-09T00:02:16Z closeout — all 5 coords approved, closeout a12a359
