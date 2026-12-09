@@ -223,17 +223,17 @@ Allocated bytes per operation. Median of 3 runs.
 
 | Path | B/op |
 |---|---:|
-| Append one entry, 256 B to 64 KiB snapshot (incl. 1,103 B empty transaction) | 5,856 |
-| Append a list of 10 entries, 256 B to 64 KiB snapshots | 37,278–37,440 |
-| Read one page of 50 rows, any read kind, 100k or 1M rows | 49,628–51,540 |
+| Append one entry, update or create, 256 B to 64 KiB snapshot (incl. about 1.1 KB empty transaction) | 5,735–5,856 |
+| Append a list of 10 entries, update or create, 256 B to 64 KiB snapshots | 37,212–37,440 |
+| Read one page of 50 rows, prefix and scope reads, 100k or 1M rows | 49,628–51,540 |
 | `AuditDiff.AreSameUtf8`, every shape and size | **0** |
 | `AuditDiff.CompareUtf8`, equal documents | **0** |
 
 - **Allocations do not grow with snapshot size.** Time does, as PostgreSQL writes the `jsonb` values.
-- **`V003` trigger cost is within run-to-run noise** for ordinary rows.
+- **`V003` trigger cost is within run-to-run noise** for ordinary rows, both update rows and create rows (`before` null).
 - **Prefix reads examine every matching row in the window** and keep the top N, so their time grows with matches. Scope reads, the unscoped branch included, stay flat from 100k to 1M rows.
 
-> _Measured on `avataraps/spec-bench-docs` at `e9f55e3`, 2026-12-09: Apple M6, .NET 10.0.15, `postgres:17.11` in a local container. These are allocation figures, not throughput. Absolute numbers vary by hardware and runtime. Every table, the plans, the method and how to reproduce: [`BENCHMARKS.md`](BENCHMARKS.md)._
+> _Measured on `avataraps/spec-bench-docs`, 2026-12-09, write figures at `b44a3e2`, read and diff figures at `e9f55e3`: Apple M6, .NET 10.0.15, `postgres:17.11` in a local container. These are allocation figures, not throughput. Absolute numbers vary by hardware and runtime. Every table, the plans, the method and how to reproduce: [`BENCHMARKS.md`](BENCHMARKS.md)._
 
 ## Documentation
 
