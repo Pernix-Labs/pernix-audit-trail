@@ -12,7 +12,7 @@
   <ItemGroup>
     <!-- Floors, not the CPM version. Npgsql 8.0.3 is the lowest 8.0.x without GHSA-x9vc-6hfv-hg8c. -->
     <PackageReference Include="Npgsql" VersionOverride="8.0.3" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" VersionOverride="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" VersionOverride="8.0.2" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Pernix.AuditTrail.PostgreSql.Integration.Tests" />
+    <InternalsVisibleTo Include="Pernix.AuditTrail.PostgreSql.Floor.Integration.Tests" />
   </ItemGroup>
 
 </Project>
