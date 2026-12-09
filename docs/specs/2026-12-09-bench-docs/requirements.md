@@ -1,8 +1,8 @@
 ---
 status: approved
 createdAt: 2026-12-09T00:20:43Z
-updatedAt: 2026-12-09T00:22:47Z
-approvedAt: 2026-12-09T00:22:47Z
+updatedAt: 2026-12-09T01:05:20Z
+approvedAt: 2026-12-09T01:05:20Z
 ---
 
 # Requirements: Benchmarks, floor CI, docs and Architect follow-ups (P7)
@@ -34,6 +34,7 @@ Direction `blocks/audit-trail.md` point 9 (benchmark baseline, snapshot size vs 
 - **G4.** Month-boundary test result independent of wall-clock date.
 - **G5.** README + `docs/` let an adopter install, create schema, write, read, redact, partition, migrate and compose SIEM shipping without reading source, and state real guarantees, residual gaps and costs.
 - **G6.** No public API, schema script, package split or storage change. Only change under `src/` is XML docs (Req 6 AC6).
+  - **Amendments.** Foreman ruling 2026-12-09: only `src/` changes besides Req 6 AC6 XML sentence are one `InternalsVisibleTo` line per floor test project: `src/Pernix.AuditTrail.PostgreSql/Pernix.AuditTrail.PostgreSql.csproj` (for `Pernix.AuditTrail.PostgreSql.Floor.Integration.Tests`), `src/Pernix.AuditTrail.EntityFrameworkCore/Pernix.AuditTrail.EntityFrameworkCore.csproj` (for `Pernix.AuditTrail.EntityFrameworkCore.Floor.Integration.Tests`). No public API change. Declared `Microsoft.Extensions.DependencyInjection.Abstractions` floor stays `8.0.0`. PostgreSql floor test project overrides it to `8.0.2` test-only, because test tooling (Testcontainers/SSH.NET) pulls `Microsoft.Extensions.Logging.Abstractions` `8.0.3`. Docs state `8.0.0` declared, `8.0.2` exercised.
 
 ## Non-goals
 
@@ -170,7 +171,7 @@ Direction `blocks/audit-trail.md` point 9 (benchmark baseline, snapshot size vs 
 ## Non-Functional Requirements
 
 ### Code Architecture and Modularity
-- Changes: `benchmarks/`, floor test project + `AuditTrail.slnx` entry, `.gitattributes`, month-boundary test, `README.md`, `BENCHMARKS.md`, `docs/*.md`, one XML doc sentence in `src/Pernix.AuditTrail.PostgreSql/PostgreSqlAuditTrailReader.cs`.
+- Changes: `benchmarks/`, floor test project + `AuditTrail.slnx` entry, `.gitattributes`, month-boundary test, `README.md`, `BENCHMARKS.md`, `docs/*.md`, one XML doc sentence in `src/Pernix.AuditTrail.PostgreSql/PostgreSqlAuditTrailReader.cs`, one `InternalsVisibleTo` line each in `src/Pernix.AuditTrail.PostgreSql/Pernix.AuditTrail.PostgreSql.csproj` and `src/Pernix.AuditTrail.EntityFrameworkCore/Pernix.AuditTrail.EntityFrameworkCore.csproj` (G6 amendment).
 - No new package reference in packable projects. Benchmark and floor projects MAY add test-only references via central versions or `VersionOverride`.
 
 ### Performance
