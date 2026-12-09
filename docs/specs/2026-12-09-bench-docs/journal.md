@@ -87,3 +87,5 @@ run: run_c7d050a388d0
 - 2026-12-09T08:19:38Z note — review rework done b44a3e2 c57fb74: Create shape measured, V003 trigger delta within noise for both shapes (one cell create 4KiB x10 +192.8us); README read row scoped; setup cleanup fixed
 - 2026-12-09T08:20:15Z note — re-review of 4de7c46..c57fb74 clean
 - 2026-12-09T08:20:56Z gate — ask gate_4b95ecd46017 on task_0ff4dfb4c27c (status completed): PR #9 verdict
+- 2026-12-09T08:25:45Z gate — PR #9 review-comments (Architect via foreman): BENCHMARKS.md history row must cite b44a3e2 not e9f55e3; only that cell
+- 2026-12-09T08:26:26Z gate — ask gate_aac1ae5bf307 on task_0ff4dfb4c27c (status completed): PR #9 updated (56b6a20), verdict
