@@ -95,7 +95,7 @@ A cursor is not an access token. Its integrity check uses no secret and only det
 
 ## Prefix read cost
 
-`BySubjectIdPrefixAsync` sorts every match in the window (top-N sort) before it returns a page. Its cost grows with the number of matching rows in the window, on every page, not with the page size. A narrow window keeps it cheap because partition pruning skips the months outside it.
+`BySubjectIdPrefixAsync` sorts every match in the window (top-N sort) before it returns a page. Its cost grows with the number of matching rows in the window, on every page. A narrow window keeps it cheap because partition pruning skips the months outside it.
 
 [`BENCHMARKS.md`](../BENCHMARKS.md#reads), page size 50, 12-month window over 12 monthly partitions, prefix matching 1% of `order` rows:
 
@@ -108,13 +108,13 @@ The plan is a Bitmap Heap Scan (BitmapOr on the subject index) in each of the 12
 
 ## Unscoped branch cost
 
-With `includeUnscoped` true, `ByScopesAsync` adds a branch for NULL-scope rows. PostgreSQL may serve it with a backward primary-key scan on `(created_at, id)` filtered on `scope IS NULL`. That scan reads rows of every scope until it has page size + 1 unscoped rows, so its cost grows with the window and with how sparse unscoped rows are. A narrow window keeps it cheap.
+With `includeUnscoped` true, `ByScopesAsync` adds a branch for NULL-scope rows. PostgreSQL may serve it with a primary-key scan on `(created_at, id)` filtered on `scope IS NULL`. That scan reads rows of every scope until it has page size + 1 unscoped rows, so its cost grows with the window and with how sparse unscoped rows are. A narrow window keeps it cheap.
 
 [`BENCHMARKS.md`](../BENCHMARKS.md#unscoped-branch) measured this branch with 10% of rows unscoped, page size 50 and a 12-month window. It recorded no finding:
 
 | Case | 100k rows (μs) | 1M rows (μs) | Rows removed by filter, `scope IS NULL` branch |
 |---|---:|---:|---:|
 | `UnscopedFirstPage` (`includeUnscoped: true`) | 885.9 | 728.0 | 378 at both sizes |
-| `ScopedFirstPage` (`includeUnscoped: false`) | 471.0 | 474.5 | 0 |
+| `ScopedFirstPage` (`includeUnscoped: false`) | 471.0 | 474.5 | n/a |
 
 Both cases stop in the newest partition at both sizes. The branch cost depends on how dense unscoped rows are near the window's newest end, not on table size. A dataset with few recent unscoped rows examines more. That case is not measured.

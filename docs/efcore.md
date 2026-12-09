@@ -52,7 +52,7 @@ Guards fail closed with `AuditTrailQueueException`, whose `AuditTrailQueueReason
 | `NoQueue` | The context has no `UseAuditTrail`. |
 | `NoTransaction` | `AppendAsync(DbContext, …)` found no current EF transaction. |
 | `NoTransactionAtSave` | `SaveChanges` ran with queued entries and no EF transaction. Nothing is saved. |
-| `UsedTransaction` | Enqueue while the current transaction came from `Database.UseTransaction`. |
+| `UsedTransaction` | Enqueue while the current transaction came from `Database.UseTransaction`, or `Database.UseTransaction` called while entries are queued. |
 | `SyncCommit` | Synchronous `Commit` with queued entries. The transaction is not committed. |
 | `PoisonedTransaction` | Commit after a failed queue write in the same transaction. |
 | `RetryingStrategyWithoutTransaction` | Enqueue under a retrying execution strategy with no current EF transaction. |

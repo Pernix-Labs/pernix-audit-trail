@@ -87,7 +87,7 @@ Releases are cut from `audittrail/vX.Y.Z` tags on `main`, which publish all thre
 
 ### Tested versions
 
-CI runs every test project on every pull request and push to `main`.
+CI runs every test project on every pull request and push to `main`. Tests run on .NET 10 against the `net8.0` assets.
 
 | Leg | PostgreSQL | Packages | Test project |
 |---|---|---|---|
