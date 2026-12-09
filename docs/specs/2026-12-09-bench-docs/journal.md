@@ -83,3 +83,6 @@ run: run_c7d050a388d0
 - 2026-12-09T04:36:20Z verify-minted — coord 16 round 1, task task_b94202d0313e
 - 2026-12-09T04:37:42Z verdict — coord 16 APPROVE
 - 2026-12-09T04:38:37Z closeout — all 16 coords approved; closeout fcb1de6
+- 2026-12-09T04:42:13Z note — closeout review: F1 V003 trigger bench covers update shape only (create unmeasured), F2 README read row overclaims, F3 WriteBenchmarks setup leaks schema; rework task_0468aec12143 adds Create shape and reruns write suite
+- 2026-12-09T08:19:38Z note — review rework done b44a3e2 c57fb74: Create shape measured, V003 trigger delta within noise for both shapes (one cell create 4KiB x10 +192.8us); README read row scoped; setup cleanup fixed
+- 2026-12-09T08:20:15Z note — re-review of 4de7c46..c57fb74 clean
