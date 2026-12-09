@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Test-only: Testcontainers/SSH.NET pull Logging.Abstractions 8.0.3, which needs DI.Abstractions 8.0.2. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" VersionOverride="8.0.2" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="Npgsql" VersionOverride="8.0.3" />
