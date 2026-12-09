@@ -6,11 +6,13 @@ using BenchmarkDotNet.Configs;
 using BenchmarkDotNet.Environments;
 using BenchmarkDotNet.Reports;
 using BenchmarkDotNet.Running;
+using Pernix.AuditTrail.Benchmarks;
 using Pernix.AuditTrail.Benchmarks.Infrastructure;
 using Perfolizer.Metrology;
 
 // Run locally in Release, never in CI:
 // dotnet run -c Release --project benchmarks/Pernix.AuditTrail.Benchmarks -- --filter '*'
+// dotnet run -c Release --project benchmarks/Pernix.AuditTrail.Benchmarks -- plans
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
@@ -36,6 +38,21 @@ catch (Exception ex)
 await using (postgres)
 {
     Console.WriteLine(RunHeader(postgresql));
+    if (args is ["plans"])
+    {
+        try
+        {
+            await Plans.RunAsync(Console.Out);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            Environment.ExitCode = 1;
+        }
+
+        return;
+    }
+
     var config = DefaultConfig.Instance.WithSummaryStyle(SummaryStyle.Default.WithSizeUnit(SizeUnit.B));
     BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args, config);
 }
