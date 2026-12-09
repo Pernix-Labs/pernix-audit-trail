@@ -12,7 +12,7 @@ public sealed class AllocationCollection
 [Collection(AllocationCollection.Name)]
 public sealed class AllocationTests
 {
-    // Constant headroom, the same for every document size (Req 7 AC3). Measured budgets belong to P7 benchmarks.
+    // Constant headroom, the same for every document size (Req 7 AC3). Measured budgets: BENCHMARKS.md "Diff".
     private const long Bound = 1024;
     private const int WarmUps = 3;
 
