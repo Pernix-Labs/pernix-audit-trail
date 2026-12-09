@@ -11,7 +11,7 @@ namespace Pernix.AuditTrail.Benchmarks.Suites;
 public class WriteBenchmarks
 {
     private string schema = null!;
-    private NpgsqlConnection connection = null!;
+    private NpgsqlConnection? connection;
     private PostgreSqlAuditTrailWriter writer = null!;
     private AuditEntry[] entries = null!;
 
@@ -24,6 +24,11 @@ public class WriteBenchmarks
     [Params(true, false)]
     public bool ReserveTrigger { get; set; }
 
+    // Update: before and after set. Create: before null, after an object, so the V003 WHEN clause evaluates
+    // jsonb_typeof and the '$redaction' key lookup. Neither shape is the reserved redaction record.
+    [Params(EntryShape.Update, EntryShape.Create)]
+    public EntryShape Shape { get; set; }
+
     [GlobalSetup]
     public async Task SetupAsync()
     {
@@ -32,47 +37,65 @@ public class WriteBenchmarks
         connection = new NpgsqlConnection(BenchPostgres.ConnectionString);
         await connection.OpenAsync();
         await ExecuteAsync($"CREATE SCHEMA {schema}");
-        foreach (var script in AuditTrailSchema.Scripts(table))
+        try
         {
-            await ExecuteAsync(script.Sql);
-        }
+            foreach (var script in AuditTrailSchema.Scripts(table))
+            {
+                await ExecuteAsync(script.Sql);
+            }
 
-        await ExecuteAsync($"SELECT {schema}.{table.Name}_create_partitions(1)");
-        if (!ReserveTrigger)
-        {
-            // Bench-only DDL: isolates the cost of the V003 trigger.
-            await ExecuteAsync($"DROP TRIGGER {table.Name}_reserve_record ON {table}");
-        }
+            await ExecuteAsync($"SELECT {schema}.{table.Name}_create_partitions(1)");
+            if (!ReserveTrigger)
+            {
+                // Bench-only DDL: isolates the cost of the V003 trigger.
+                await ExecuteAsync($"DROP TRIGGER {table.Name}_reserve_record ON {table}");
+            }
 
-        writer = new PostgreSqlAuditTrailWriter(table, TimeProvider.System);
-        var before = AuditSnapshot.FromUtf8(Document(SnapshotBytes, 1));
-        var after = AuditSnapshot.FromUtf8(Document(SnapshotBytes, 2));
-        entries = new AuditEntry[Entries];
-        for (var i = 0; i < entries.Length; i++)
+            writer = new PostgreSqlAuditTrailWriter(table, TimeProvider.System);
+            var before = Shape == EntryShape.Update ? AuditSnapshot.FromUtf8(Document(SnapshotBytes, 1)) : null;
+            var after = AuditSnapshot.FromUtf8(Document(SnapshotBytes, 2));
+            var action = Shape == EntryShape.Update ? "updated" : "created";
+            entries = new AuditEntry[Entries];
+            for (var i = 0; i < entries.Length; i++)
+            {
+                entries[i] = new AuditEntry(
+                    new AuditSubject("order", $"t1/o{i}"), action, new AuditActor("bench"), 1, before, after);
+            }
+        }
+        catch
         {
-            entries[i] = new AuditEntry(
-                new AuditSubject("order", $"t1/o{i}"), "updated", new AuditActor("bench"), 1, before, after);
+            await ExecuteAsync($"DROP SCHEMA IF EXISTS {schema} CASCADE");
+            throw;
         }
     }
 
     [GlobalCleanup]
     public async Task CleanupAsync()
     {
-        await ExecuteAsync($"DROP SCHEMA {schema} CASCADE");
+        if (connection is null)
+        {
+            return;
+        }
+
+        if (connection.State == System.Data.ConnectionState.Open)
+        {
+            await ExecuteAsync($"DROP SCHEMA IF EXISTS {schema} CASCADE");
+        }
+
         await connection.DisposeAsync();
     }
 
     [Benchmark(Baseline = true)]
     public async Task EmptyTransaction()
     {
-        await using var transaction = await connection.BeginTransactionAsync();
+        await using var transaction = await connection!.BeginTransactionAsync();
         await transaction.RollbackAsync();
     }
 
     [Benchmark]
     public async Task Append()
     {
-        await using var transaction = await connection.BeginTransactionAsync();
+        await using var transaction = await connection!.BeginTransactionAsync();
         if (entries.Length == 1)
         {
             await writer.AppendAsync(transaction, entries[0]);
@@ -99,7 +122,13 @@ public class WriteBenchmarks
 
     private async Task ExecuteAsync(string sql)
     {
-        await using var command = new NpgsqlCommand(sql, connection);
+        await using var command = new NpgsqlCommand(sql, connection!);
         await command.ExecuteNonQueryAsync();
     }
+}
+
+public enum EntryShape
+{
+    Update,
+    Create,
 }
