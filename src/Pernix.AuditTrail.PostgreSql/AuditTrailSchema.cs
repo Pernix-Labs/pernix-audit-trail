@@ -7,8 +7,9 @@ namespace Pernix.AuditTrail.PostgreSql;
 /// <remarks>
 /// <para>
 /// Integrity: with <see cref="PrivilegesScript"/> applied, the table is append-only for the app role (INSERT and SELECT
-/// only). With <see cref="ImmutabilityScripts"/> applied, UPDATE, DELETE and TRUNCATE are rejected for every role. Neither
-/// is tamper-evident: the table owner can drop or disable triggers and a superuser can bypass them.
+/// only). With <see cref="ImmutabilityScripts"/> applied, UPDATE, DELETE and TRUNCATE are rejected for every role, except
+/// the UPDATE made by <c>&lt;prefix&gt;_redact</c>. Neither is tamper-evident: the table owner can drop or disable triggers
+/// and a superuser can bypass them.
 /// </para>
 /// <para>
 /// Partitions: the table is partitioned by month on <c>created_at</c> and ships no default partition. An insert whose
@@ -101,8 +102,8 @@ public static class AuditTrailSchema
     /// <remarks>
     /// <para>
     /// Installs <c>&lt;prefix&gt;_reject_change()</c> and two triggers on the table: <c>&lt;prefix&gt;_no_update_delete</c>
-    /// (row level, cloned to every partition) and <c>&lt;prefix&gt;_no_truncate</c> (statement level). Any role's UPDATE,
-    /// DELETE or TRUNCATE on the table or a partition fails with SQLSTATE <c>23001</c>, message prefix
+    /// (row level, cloned to every partition) and <c>&lt;prefix&gt;_no_truncate</c> (statement level). With <c>V001</c>, any
+    /// role's UPDATE, DELETE or TRUNCATE on the table or a partition fails with SQLSTATE <c>23001</c>, message prefix
     /// <c>audit rows are append-only</c>. INSERT is unaffected.
     /// </para>
     /// <para>
