@@ -166,7 +166,7 @@ public static class AuditTrailSchema
     {
         var tableText = TableText(table);
         ArgumentNullException.ThrowIfNull(appRole);
-        ValidateRole(appRole, nameof(appRole));
+        ValidateRole(appRole, nameof(appRole), "Use the writer's own role.");
         var prefix = Prefix(table, namePrefix);
         return SqlTemplates.Render(SqlTemplates.Privileges, table.Schema, tableText, prefix, new(App: appRole));
     }
@@ -261,11 +261,11 @@ public static class AuditTrailSchema
     {
         var tableText = TableText(table);
         ArgumentNullException.ThrowIfNull(appRole);
-        ValidateRole(appRole, nameof(appRole));
+        ValidateRole(appRole, nameof(appRole), "Use the writer's own role.");
         ArgumentNullException.ThrowIfNull(definerRole);
-        ValidateRole(definerRole, nameof(definerRole));
+        ValidateRole(definerRole, nameof(definerRole), "Use a dedicated NOLOGIN role that owns the redaction function, not the app role.");
         ArgumentNullException.ThrowIfNull(callerRole);
-        ValidateRole(callerRole, nameof(callerRole));
+        ValidateRole(callerRole, nameof(callerRole), "Use a dedicated role for redaction tooling, not the app role.");
         if (string.Equals(definerRole, appRole, StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException(
@@ -286,7 +286,7 @@ public static class AuditTrailSchema
             SqlTemplates.RedactionPrivileges, table.Schema, tableText, prefix, new(appRole, definerRole, callerRole));
     }
 
-    private static void ValidateRole(string role, string paramName)
+    private static void ValidateRole(string role, string paramName, string advice)
     {
         if (!Identifier.IsValidPart(role))
         {
@@ -298,7 +298,7 @@ public static class AuditTrailSchema
         if (Identifier.IsReserved(role) || string.Equals(role, "public", StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException(
-                $"{paramName} '{role}' is a PostgreSQL reserved keyword or 'public', which would grant to every role. Use the writer's own role.",
+                $"{paramName} '{role}' is a PostgreSQL reserved keyword or 'public', which would grant to every role. {advice}",
                 paramName);
         }
     }

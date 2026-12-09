@@ -38,6 +38,20 @@ public sealed class RedactionPrivilegesScriptTests
     }
 
     [Fact]
+    public void Reserved_role_message_gives_advice_per_parameter()
+    {
+        Assert.Equal(
+            "appRole 'public' is a PostgreSQL reserved keyword or 'public', which would grant to every role. Use the writer's own role. (Parameter 'appRole')",
+            Assert.Throws<ArgumentException>("appRole", () => Script(app: "public")).Message);
+        Assert.Equal(
+            "definerRole 'public' is a PostgreSQL reserved keyword or 'public', which would grant to every role. Use a dedicated NOLOGIN role that owns the redaction function, not the app role. (Parameter 'definerRole')",
+            Assert.Throws<ArgumentException>("definerRole", () => Script(definer: "public")).Message);
+        Assert.Equal(
+            "callerRole 'public' is a PostgreSQL reserved keyword or 'public', which would grant to every role. Use a dedicated role for redaction tooling, not the app role. (Parameter 'callerRole')",
+            Assert.Throws<ArgumentException>("callerRole", () => Script(caller: "public")).Message);
+    }
+
+    [Fact]
     public void Role_of_63_characters_is_accepted_and_64_throws()
     {
         var role = "a" + new string('b', 62);

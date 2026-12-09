@@ -225,6 +225,14 @@ public sealed partial class SchemaScriptsTests
     }
 
     [Fact]
+    public void Reserved_role_message_is_unchanged()
+    {
+        Assert.Equal(
+            "appRole 'public' is a PostgreSQL reserved keyword or 'public', which would grant to every role. Use the writer's own role. (Parameter 'appRole')",
+            Assert.Throws<ArgumentException>("appRole", () => AuditTrailSchema.PrivilegesScript(Table, "public")).Message);
+    }
+
+    [Fact]
     public void Role_of_63_characters_is_accepted_and_64_throws()
     {
         var role = "a" + new string('b', 62);
