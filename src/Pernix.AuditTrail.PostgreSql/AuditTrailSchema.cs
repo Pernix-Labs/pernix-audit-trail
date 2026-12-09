@@ -64,7 +64,9 @@ public static class AuditTrailSchema
     /// Marker: each matched present non-null value becomes the JSON string <c>"$redacted:n"</c>. <c>n</c> is an integer
     /// from 1, numbered per path as given (wildcards included) over the subject's rows in <c>(created_at, id)</c> order,
     /// <c>before</c> before <c>after</c>: the first distinct value gets 1, the next 2, and equal values (<c>jsonb</c>
-    /// equality, so <c>1</c> and <c>1.0</c> are equal) share <c>n</c>. The marker carries nothing else from the value, so
+    /// equality, so <c>1</c> and <c>1.0</c> are equal) share <c>n</c>. <c>n</c> is assigned over the rows present at the
+    /// call: a later call on the same subject does not unify rows added since with markers already written, so an equal
+    /// value in a later row can get a new <c>n</c>. The marker carries nothing else from the value, so
     /// the field-level diff of each row keeps its changed paths, absent stays absent and JSON <c>null</c> stays
     /// <c>null</c>. A redacted object or array becomes a string, so changes inside it collapse into one change at its
     /// path: its inner structure is itself personal data. Equality of redacted values under one path stays visible within

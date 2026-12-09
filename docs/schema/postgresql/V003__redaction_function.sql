@@ -107,7 +107,7 @@ BEGIN
 
     PERFORM 1
     FROM @nsp@.@rel@ t
-    WHERE t.subject_type = v_subject_type AND t.subject_id = v_subject_id
+    WHERE t.subject_type = v_subject_type COLLATE "C" AND t.subject_id = v_subject_id COLLATE "C"
       AND NOT coalesce(t.before IS NULL AND jsonb_typeof(t.after) = 'object' AND t.after ? '$redaction', false)
     ORDER BY t.created_at, t.id
     FOR UPDATE;
@@ -118,7 +118,7 @@ BEGIN
             SELECT t.id AS r_id, t.created_at AS r_at, t.before AS r_before, t.after AS r_after,
                    t.description AS r_description, t.comment AS r_comment
             FROM @nsp@.@rel@ t
-            WHERE t.subject_type = v_subject_type AND t.subject_id = v_subject_id
+            WHERE t.subject_type = v_subject_type COLLATE "C" AND t.subject_id = v_subject_id COLLATE "C"
               AND NOT coalesce(t.before IS NULL AND jsonb_typeof(t.after) = 'object' AND t.after ? '$redaction', false)
         ),
         doc AS (
@@ -132,29 +132,29 @@ BEGIN
             FROM jsonb_array_elements(v_patterns) WITH ORDINALITY AS e(segs, o)
         ),
         walk AS (
-            SELECT d.r_id, d.r_at, d.side, p.pi, p.segs, p.depth, 0 AS lvl, '{}'::text[] AS pth, d.val
+            SELECT d.r_id, d.r_at, d.side, p.pi, p.segs, p.depth, 0 AS lvl, '{}'::text[] AS pth, '{}'::text[] AS ord, d.val
             FROM doc d CROSS JOIN pat p
             UNION ALL
-            SELECT w.r_id, w.r_at, w.side, w.pi, w.segs, w.depth, w.lvl + 1, w.pth || c.k, c.v
+            SELECT w.r_id, w.r_at, w.side, w.pi, w.segs, w.depth, w.lvl + 1, w.pth || c.k, w.ord || c.o, c.v
             FROM walk w
             CROSS JOIN LATERAL (
-                SELECT o.key AS k, o.value AS v
+                SELECT o.key AS k, o.key AS o, o.value AS v
                 FROM jsonb_each(CASE WHEN jsonb_typeof(w.val) = 'object' THEN w.val END) AS o
                 WHERE w.segs ->> w.lvl = '*' OR o.key = w.segs ->> w.lvl
                 UNION ALL
-                SELECT (a.o - 1)::text, a.v
+                SELECT (a.o - 1)::text, lpad((a.o - 1)::text, 10, '0'), a.v
                 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(w.val) = 'array' THEN w.val END) WITH ORDINALITY AS a(v, o)
                 WHERE w.segs ->> w.lvl = '*' OR (a.o - 1)::text = w.segs ->> w.lvl
             ) AS c
             WHERE w.lvl < w.depth
         ),
         hit AS (
-            SELECT w.r_id, w.r_at, w.side, w.pi, w.pth, w.val
+            SELECT w.r_id, w.r_at, w.side, w.pi, w.pth, w.ord, w.val
             FROM walk w
             WHERE w.lvl = w.depth AND jsonb_typeof(w.val) <> 'null'
         ),
         kept AS (
-            SELECT DISTINCT ON (h.r_id, h.r_at, h.side, h.pth) h.r_id, h.r_at, h.side, h.pi, h.pth, h.val
+            SELECT DISTINCT ON (h.r_id, h.r_at, h.side, h.pth) h.r_id, h.r_at, h.side, h.pi, h.pth, h.ord, h.val
             FROM hit h
             WHERE NOT EXISTS (
                 SELECT 1 FROM hit d
@@ -164,7 +164,7 @@ BEGIN
             ORDER BY h.r_id, h.r_at, h.side, h.pth, h.pi
         ),
         seq AS (
-            SELECT k.*, row_number() OVER (ORDER BY k.r_at, k.r_id, k.side, k.pth) AS occ
+            SELECT k.*, row_number() OVER (ORDER BY k.r_at, k.r_id, k.side, k.ord COLLATE "C") AS occ
             FROM kept k
         ),
         firsts AS (
@@ -219,7 +219,7 @@ BEGIN
         comment = CASE WHEN v_clear_text THEN NULL ELSE t.comment END
     FROM unnest(v_ids, v_ats, v_befores, v_afters) AS u(uid, uat, ub, ua)
     WHERE t.created_at = u.uat AND t.id = u.uid
-      AND t.subject_type = v_subject_type AND t.subject_id = v_subject_id;
+      AND t.subject_type = v_subject_type COLLATE "C" AND t.subject_id = v_subject_id COLLATE "C";
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     PERFORM set_config('pernix_audit.audit_trail_redact', '', true);
 
@@ -242,6 +242,7 @@ COMMENT ON FUNCTION @sigtext@ IS
 'Redacts personal data from every row of one subject (exact subject_type and subject_id) in the caller''s transaction and returns the number of rows changed. '
 'paths are JSON Pointers into before and after: "" is the whole snapshot, ~0 and ~1 escape ~ and /, a segment * matches every member or element. '
 'Absent targets and JSON null stay as they are. Each matched value becomes the JSON string "$redacted:n", n numbered per path from 1 in order of first occurrence, equal values share n. '
+'n is assigned over the rows present at the call: a later call does not unify rows added since with markers already written, so an equal value in a later row can get a new n. '
 'A redacted object or array becomes that string, so its inner paths collapse into one change at its own path. A literal string "$redacted:n" in data reads the same as a marker. '
 'Redacted rows may not deserialize into the original typed snapshot, because a redacted member or a whole snapshot becomes a marker string: read history as raw JSON or through the diff, and tolerate marker strings in typed reads. '
 'clear_text true also sets description and comment to NULL. '

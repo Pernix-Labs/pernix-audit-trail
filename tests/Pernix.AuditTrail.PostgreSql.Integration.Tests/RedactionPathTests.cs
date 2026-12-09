@@ -57,6 +57,55 @@ public sealed class RedactionPathTests(PostgreSqlFixture postgres)
             await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
     }
 
+    public static TheoryData<bool, bool, string, string, string> EmptyMembers
+    {
+        get
+        {
+            var data = new TheoryData<bool, bool, string, string, string>();
+            foreach (var (immutability, qualified) in RedactionSql.Combinations)
+            {
+                data.Add(immutability, qualified, "/", """{"": "s", "a": "keep"}""", """{"": "$redacted:1", "a": "keep"}""");
+                data.Add(
+                    immutability, qualified, "//", """{"": {"": "s", "b": "keep"}, "a": "keep"}""",
+                    """{"": {"": "$redacted:1", "b": "keep"}, "a": "keep"}""");
+            }
+
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(EmptyMembers))]
+    public async Task Empty_segments_target_the_empty_string_member(bool immutability, bool qualified, string path, string after, string expected)
+    {
+        using var db = await AuditDatabase.CreateAsync(postgres, qualified: qualified, immutability: immutability);
+        await using var connection = await db.OpenAsync();
+        await RedactionSql.InsertAsync(db, connection, RedactionSql.At(0), "person", "1", null, after);
+
+        Assert.Equal(1, await RedactionSql.RedactAsync(db, connection, "person", "1", [path], false));
+
+        Assert.Equal(
+            [(null, await RedactionSql.JsonbAsync(connection, expected))],
+            await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
+    }
+
+    [Theory]
+    [MemberData(nameof(Setups))]
+    public async Task Wildcard_ordinals_follow_array_index_order(bool immutability, bool qualified)
+    {
+        using var db = await AuditDatabase.CreateAsync(postgres, qualified: qualified, immutability: immutability);
+        await using var connection = await db.OpenAsync();
+        var values = Enumerable.Range(0, 12).Select(i => $"\"v{i}\"");
+        await RedactionSql.InsertAsync(db, connection, RedactionSql.At(0), "person", "1", null, $$"""{"list": [{{string.Join(", ", values)}}]}""");
+
+        Assert.Equal(1, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/list/*"], false));
+
+        var markers = Enumerable.Range(1, 12).Select(n => $"\"$redacted:{n}\"");
+        Assert.Equal(
+            [(null, await RedactionSql.JsonbAsync(connection, $$"""{"list": [{{string.Join(", ", markers)}}]}"""))],
+            await RedactionSql.SnapshotsAsync(db, connection, "person", "1"));
+    }
+
     [Theory]
     [MemberData(nameof(Setups))]
     public async Task Leading_zero_and_dash_never_match_an_array_element_but_match_an_object_member(bool immutability, bool qualified)

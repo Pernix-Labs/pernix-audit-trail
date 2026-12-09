@@ -67,6 +67,24 @@ public sealed class RedactionDiffTests(PostgreSqlFixture postgres)
             db, ["/contacts/*/phone", "/contacts/*/email", "/contacts/*/addresses/*/line"], options, collapsed: [], expectedRows: 3);
     }
 
+    [Theory]
+    [MemberData(nameof(Setups))]
+    public async Task Redacted_object_absent_on_one_side_reports_added_or_removed_at_its_path(bool immutability, bool qualified)
+    {
+        using var db = await AuditDatabase.CreateAsync(postgres, qualified: qualified, immutability: immutability);
+        await SeedAsync(
+            db,
+            (RedactionSql.At(0), """{"x": 1}""", """{"x": 1, "address": {"city": "A", "zip": "1"}}"""),
+            (RedactionSql.At(0, 5), """{"x": 1, "address": {"city": "A", "zip": "1"}}""", """{"x": 1}"""));
+        await using var connection = await db.OpenAsync();
+
+        Assert.Equal(2, await RedactionSql.RedactAsync(db, connection, "person", "1", ["/address"], false));
+
+        var redacted = await StoredAsync(db, connection);
+        Assert.Equal([(AuditChangeKind.Added, "/address")], Pairs(redacted[0], options: null, []));
+        Assert.Equal([(AuditChangeKind.Removed, "/address")], Pairs(redacted[1], options: null, []));
+    }
+
     private static async Task SeedAsync(AuditDatabase db, params (DateTimeOffset At, string? Before, string? After)[] rows) =>
         await ReaderSeed.WriteEachAsync(
             db,
