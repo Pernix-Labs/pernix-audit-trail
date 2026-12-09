@@ -39,3 +39,5 @@ run: run_35312a19a30e
 - 2026-12-08T23:59:13Z verify-minted — coord 5 round 1, task task_9ecf2eb62386
 - 2026-12-09T00:00:52Z verdict — coord 5 APPROVE
 - 2026-12-09T00:02:16Z closeout — all 5 coords approved, closeout a12a359
+- 2026-12-09T00:07:01Z note — closeout review: 4 minor findings + verifier AC10 test gap -> rework task_a1ae3c6c4842
+- 2026-12-09T00:09:15Z note — review rework 754d434 merged in place, all suites green (333/1008/117)
