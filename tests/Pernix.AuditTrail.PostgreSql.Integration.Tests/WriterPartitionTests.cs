@@ -7,14 +7,14 @@ namespace Pernix.AuditTrail.PostgreSql.Integration.Tests;
 
 public sealed class WriterPartitionTests(PostgreSqlFixture postgres)
 {
-    private static readonly DateTimeOffset Now = MidMonth(DateTimeOffset.UtcNow);
+    private static readonly DateTimeOffset Now = TestClock.MidMonth();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task Rows_land_in_the_partition_of_their_created_at_month()
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var clock = new FixedTimeProvider(Now);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, clock);
         var next = Now.AddMonths(1);
@@ -49,7 +49,7 @@ public sealed class WriterPartitionTests(PostgreSqlFixture postgres)
     [InlineData(true)]
     public async Task Uncovered_month_throws_named_error_and_rolls_back_the_business_write_in_a_transaction(bool list)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         await CreateOrdersAsync(db);
         var uncovered = Now.AddMonths(6);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(uncovered));
@@ -76,7 +76,7 @@ public sealed class WriterPartitionTests(PostgreSqlFixture postgres)
     [InlineData(true)]
     public async Task Uncovered_month_throws_named_error_and_rolls_back_the_business_write_in_a_scope(bool list)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         await CreateOrdersAsync(db);
         var uncovered = Now.AddMonths(6);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(uncovered));
@@ -104,7 +104,7 @@ public sealed class WriterPartitionTests(PostgreSqlFixture postgres)
     [InlineData(true)]
     public async Task Adopter_check_constraint_violation_propagates_as_raw_postgres_exception(bool list)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         await using var connection = await db.OpenAsync();
         await ExecuteAsync(connection, $"ALTER TABLE {db.Table} ADD CONSTRAINT adopter_action_check CHECK (action <> 'forbidden')");
@@ -130,9 +130,6 @@ public sealed class WriterPartitionTests(PostgreSqlFixture postgres)
 
     private static string Partition(AuditDatabase db, DateTimeOffset month) =>
         $"{db.Prefix}_{month.ToString("yyyy_MM", CultureInfo.InvariantCulture)}";
-
-    private static DateTimeOffset MidMonth(DateTimeOffset now) =>
-        new(now.Year, now.Month, 15, 10, 20, 30, TimeSpan.Zero);
 
     private static AuditEntry Entry(string subjectId) =>
         new(new AuditSubject("order", subjectId), "updated", new AuditActor("u1"), 1);

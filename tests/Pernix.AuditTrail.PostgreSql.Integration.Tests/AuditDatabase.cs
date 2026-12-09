@@ -1,3 +1,4 @@
+using System.Globalization;
 using Npgsql;
 
 namespace Pernix.AuditTrail.PostgreSql.Integration.Tests;
@@ -35,7 +36,8 @@ internal sealed class AuditDatabase : IDisposable
         string tableName = "audit_trail",
         bool qualified = true,
         string? namePrefix = null,
-        int? monthsAhead = 1,
+        int? fixedMonths = 1,
+        int? monthsAhead = null,
         bool immutability = false,
         string? appRole = null,
         (string App, string Definer, string Caller)? redaction = null)
@@ -50,6 +52,16 @@ internal sealed class AuditDatabase : IDisposable
         foreach (var script in AuditTrailSchema.Scripts(table, namePrefix))
         {
             await ExecuteAsync(connection, script.Sql);
+        }
+
+        // Same name and bound form as <prefix>_create_partitions, for TestClock months instead of DB now().
+        for (var month = 0; month <= fixedMonths; month++)
+        {
+            var start = TestClock.MonthStart(month);
+            var end = TestClock.MonthStart(month + 1);
+            await ExecuteAsync(
+                connection,
+                $"CREATE TABLE {schema}.{database.Prefix}_{start.ToString("yyyy_MM", CultureInfo.InvariantCulture)} PARTITION OF {table} FOR VALUES FROM ('{start:O}') TO ('{end:O}')");
         }
 
         if (immutability)

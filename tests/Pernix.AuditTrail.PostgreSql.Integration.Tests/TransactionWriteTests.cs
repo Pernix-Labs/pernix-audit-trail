@@ -8,7 +8,7 @@ namespace Pernix.AuditTrail.PostgreSql.Integration.Tests;
 
 public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
 {
-    private static readonly DateTimeOffset Now = MidMonth(DateTimeOffset.UtcNow);
+    private static readonly DateTimeOffset Now = TestClock.MidMonth().AddTicks(1_234_560);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -214,7 +214,7 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
     [InlineData(true)]
     public async Task Failed_audit_insert_rolls_back_the_business_write(bool list)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: null);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: null);
         var writer = new PostgreSqlAuditTrailWriter(db.Table, new FixedTimeProvider(Now));
         await using var connection = await db.OpenAsync();
         await ExecuteAsync(connection, $"CREATE TABLE {db.Schema}.orders (id int)");
@@ -323,9 +323,6 @@ public sealed class TransactionWriteTests(PostgreSqlFixture postgres)
 
         Assert.Equal((count - 1) * 3, rows.Count);
     }
-
-    private static DateTimeOffset MidMonth(DateTimeOffset now) =>
-        new DateTimeOffset(now.Year, now.Month, 15, 10, 20, 30, TimeSpan.Zero).AddTicks(1_234_560);
 
     private static AuditEntry Entry(string subjectId, string action = "updated") =>
         new(new AuditSubject("order", subjectId), action, new AuditActor("u1"), 1);

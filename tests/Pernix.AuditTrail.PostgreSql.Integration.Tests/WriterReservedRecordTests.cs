@@ -6,7 +6,7 @@ namespace Pernix.AuditTrail.PostgreSql.Integration.Tests;
 
 public sealed class WriterReservedRecordTests(PostgreSqlFixture postgres)
 {
-    private static readonly DateTimeOffset Now = new(DateTimeOffset.UtcNow.Year, DateTimeOffset.UtcNow.Month, 15, 10, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Now = TestClock.MidMonth();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

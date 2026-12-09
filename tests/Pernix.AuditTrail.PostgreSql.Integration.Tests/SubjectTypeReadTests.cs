@@ -17,7 +17,7 @@ public sealed class SubjectTypeReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Returns_exactly_the_type_rows_across_two_partitions_in_direction(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var written = await WriteEachAsync(db,
         [
             (ThisMonth.AddHours(3), Entry("order", "order-1", "a")),
@@ -46,7 +46,7 @@ public sealed class SubjectTypeReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task One_page_holds_every_row_when_page_size_exceeds_the_count(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var written = await WriteEachAsync(db,
         [
             (ThisMonth, Entry("order", "1", "a")),
@@ -69,7 +69,7 @@ public sealed class SubjectTypeReadTests(PostgreSqlFixture postgres)
     [InlineData("Straße")]
     public async Task Type_matches_byte_wise(string type)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         string[] types = ["straße", "strasse", "STRASSE", "Straße"];
         await WriteEachAsync(db, [.. types.Select(t => (ThisMonth, Entry(t, "1", t)))]);
 
@@ -84,7 +84,7 @@ public sealed class SubjectTypeReadTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Null_type_throws_ArgumentNullException_naming_subjectType()
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var reader = new PostgreSqlAuditTrailReader(db.Table);
         await using var connection = await db.OpenAsync();
 
@@ -95,7 +95,7 @@ public sealed class SubjectTypeReadTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Empty_type_throws_ArgumentException_naming_subjectType()
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var reader = new PostgreSqlAuditTrailReader(db.Table);
         await using var connection = await db.OpenAsync();
 
