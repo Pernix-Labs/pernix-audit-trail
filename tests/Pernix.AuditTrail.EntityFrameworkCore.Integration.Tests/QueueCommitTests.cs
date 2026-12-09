@@ -87,7 +87,7 @@ public sealed class QueueCommitTests(PostgreSqlFixture postgres)
     public async Task Rows_of_one_commit_share_created_at()
     {
         using var db = await AuditDatabase.CreateAsync(postgres);
-        var now = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        var now = TestClock.MidMonth();
         var time = new FixedTimeProvider(now);
         await using (var context = CreateContext(db, db.Writer(time)))
         {

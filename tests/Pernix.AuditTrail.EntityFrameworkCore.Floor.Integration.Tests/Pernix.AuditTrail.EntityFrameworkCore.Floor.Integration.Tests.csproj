@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests</RootNamespace>
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" VersionOverride="8.0.10" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <!-- Test provider floor required by Npgsql.EntityFrameworkCore.PostgreSQL 8.0.10. The EF package has no Npgsql dependency. -->
+    <PackageReference Include="Npgsql" VersionOverride="8.0.5" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" VersionOverride="8.0.10" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <!-- Transitive pinning is off here, so the central SSH.NET advisory pin needs a direct reference. -->
+    <PackageReference Include="SSH.NET" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pernix.AuditTrail.EntityFrameworkCore\Pernix.AuditTrail.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\Pernix.AuditTrail.PostgreSql\Pernix.AuditTrail.PostgreSql.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests\**\*.cs" Exclude="..\Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests\PostgreSqlFixture.cs;..\Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests\obj\**;..\Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests\bin\**" LinkBase="Shared" />
+  </ItemGroup>
+
+</Project>

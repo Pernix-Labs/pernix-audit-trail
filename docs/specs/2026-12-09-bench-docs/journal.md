@@ -1,0 +1,91 @@
+# Journal: 2026-12-09-bench-docs
+run: run_c7d050a388d0
+
+- 2026-12-09T00:19:05Z run-created — run_c7d050a388d0
+- 2026-12-09T00:19:05Z supervised — task task_2e4aeed01434 dispatch ctx_c1eff5cbae1f
+- 2026-12-09T00:22:16Z gate — ask on task_b62e3b212966 (status completed): requirements gate
+- 2026-12-09T00:22:47Z gate — requirements approve (foreman): Q1 O1 fix all 7 wall-clock test files; Q2 O1 second EF floor project EF Relational 8.0.10 + Npgsql.EFCore.PG 8.0.10 + Npgsql 8.0.5 on PG13, docs note EF package has no Npgsql dependency; Q3 O1 postgres:13.23
+- 2026-12-09T00:27:51Z gate — ask on task_44187357555b (status completed): design gate
+- 2026-12-09T00:28:09Z gate — design approve (foreman): if R1 hits, ask before changing any SQL
+- 2026-12-09T00:31:26Z gate — ask on task_44c7d72a2d07 (status completed): tasks gate
+- 2026-12-09T00:31:42Z gate — tasks approve (foreman)
+- 2026-12-09T00:31:46Z dag-materialized — 16 created, 0 replaced, 0 orphaned, 0 unchanged (map: .claude/orca-spec/runs/run_c7d050a388d0/dag-map.json)
+- 2026-12-09T00:33:32Z worker_done — coord 1, sha a1b31dc, R1 clear on PG13; ReadPlanTests GENERIC_PLAN PG16-only, input for task 6
+- 2026-12-09T00:33:33Z verify-minted — coord 1 round 1, task task_0a42b94067db
+- 2026-12-09T00:34:04Z verdict — coord 1 APPROVE
+- 2026-12-09T00:35:26Z worker_done — coord 8, sha 6a232bf, no-Docker failure message untested
+- 2026-12-09T00:35:26Z verify-minted — coord 8 round 1, task task_9ef4d1262063
+- 2026-12-09T00:37:33Z rework-minted — coord 8 round 1, task task_34040b9462a5
+- 2026-12-09T00:38:01Z worker_done — coord 3, sha 75ff26f, PartitionFunctionTests helper cases still use separate now() statements
+- 2026-12-09T00:38:01Z verify-minted — coord 3 round 1, task task_170fcbb58def
+- 2026-12-09T00:39:20Z rework-minted — coord 3 round 1, task task_5718e3634c86
+- 2026-12-09T00:39:22Z worker_done — coord 8, sha 80534ed
+- 2026-12-09T00:39:22Z verify-minted — coord 8 round 2, task task_dfd0da786a37
+- 2026-12-09T00:41:46Z worker_done — coord 3, sha 0b6c463
+- 2026-12-09T00:41:47Z verify-minted — coord 3 round 2, task task_4fc363a7856b
+- 2026-12-09T00:42:18Z verdict — coord 8 APPROVE
+- 2026-12-09T00:42:41Z verdict — coord 3 APPROVE
+- 2026-12-09T00:43:46Z worker_done — coord 5, sha 051e013
+- 2026-12-09T00:43:46Z verify-minted — coord 5 round 1, task task_3bc0fb24bc61
+- 2026-12-09T00:44:42Z verdict — coord 5 APPROVE
+- 2026-12-09T00:45:42Z worker_done — coord 9, sha 01b430e, dry 1M: 378 rows removed by filter on NULL branch
+- 2026-12-09T00:45:42Z verify-minted — coord 9 round 1, task task_1490c0109d4c
+- 2026-12-09T00:46:23Z note — task 6 question msg_ade3a449ea38 escalated to foreman as ask msg_42b9495f0d1f (InternalsVisibleTo in src csproj vs G6; DI Abstractions floor 8.0.2)
+- 2026-12-09T00:46:53Z note — G6 amendment (foreman, task 6): (1) src/Pernix.AuditTrail.PostgreSql csproj gains InternalsVisibleTo Pernix.AuditTrail.PostgreSql.Floor.Integration.Tests; (2) package floor Microsoft.Extensions.DependencyInjection.Abstractions raised to 8.0.2 via VersionOverride, reason in docs/adr/0001 D3 (Npgsql 8.0.3 pulls Logging.Abstractions 8.0.3 needing DI.Abstractions >= 8.0.2, NU1605), floor project references 8.0.2 directly, docs state floor; SSH.NET test-only direct reference accepted
+- 2026-12-09T00:47:09Z verdict — coord 9 APPROVE
+- 2026-12-09T00:48:10Z worker_done — coord 6, sha 080fce4, floor 1008/1008 on 13.23; ReadPlanTests excluded; G6 amendment entry in requirements.md blocked by hook, pending re-gate
+- 2026-12-09T00:48:10Z verify-minted — coord 6 round 1, task task_727fb6a2f12d
+- 2026-12-09T00:48:10Z note — G6 amendment text for requirements.md pending: hook froze approved doc; apply via revision route before closeout
+- 2026-12-09T00:49:40Z worker_done — coord 10, sha 66b41ef
+- 2026-12-09T00:49:41Z verify-minted — coord 10 round 1, task task_8c4442a50c37
+- 2026-12-09T00:50:06Z note — task 6 verify REJECT (DI floor premise false, confirmed in nuspec); re-rule asked msg_af571ea1758d; verify-done event held until ruling
+- 2026-12-09T00:50:28Z note — foreman re-rule O1: DI.Abstractions package floor stays 8.0.0 (src + ADR D3 reverted), 8.0.2 test-only in floor project; G6 amendment now InternalsVisibleTo only
+- 2026-12-09T00:50:29Z rework-minted — coord 6 round 1, task task_21cb53d6ccb4
+- 2026-12-09T00:51:03Z worker_done — coord 4, sha d13eaa2
+- 2026-12-09T00:51:03Z verify-minted — coord 4 round 1, task task_e34821126175
+- 2026-12-09T00:51:16Z verdict — coord 10 APPROVE
+- 2026-12-09T00:51:57Z verdict — coord 4 APPROVE
+- 2026-12-09T00:52:13Z worker_done — coord 6, sha 4eece4e
+- 2026-12-09T00:52:13Z verify-minted — coord 6 round 2, task task_a1923f0f49a9
+- 2026-12-09T00:53:33Z verdict — coord 6 APPROVE
+- 2026-12-09T00:54:36Z worker_done — coord 12, sha 178c6c4, samples not compiled
+- 2026-12-09T00:54:36Z verify-minted — coord 12 round 1, task task_982be662316b
+- 2026-12-09T00:55:01Z worker_done — coord 7, sha 26f2d17
+- 2026-12-09T00:55:01Z verify-minted — coord 7 round 1, task task_e6eb9992a966
+- 2026-12-09T00:55:58Z verdict — coord 7 APPROVE
+- 2026-12-09T00:55:58Z note — G6 amendment scope: coordinator extended the InternalsVisibleTo ruling to src/Pernix.AuditTrail.EntityFrameworkCore for the EF floor project (task 7, 26f2d17); foreman to confirm in the G6 amendment re-gate
+- 2026-12-09T00:56:25Z rework-minted — coord 12 round 1, task task_057eda14e44e
+- 2026-12-09T00:57:09Z worker_done — coord 12, sha 340489e
+- 2026-12-09T00:57:09Z verify-minted — coord 12 round 2, task task_6770934481e7
+- 2026-12-09T00:57:53Z verdict — coord 12 APPROVE
+- 2026-12-09T01:01:36Z worker_done — coord 13, sha 109b53c
+- 2026-12-09T01:01:37Z verify-minted — coord 13 round 1, task task_b0249b8dc388
+- 2026-12-09T01:02:46Z verdict — coord 13 APPROVE
+- 2026-12-09T01:02:46Z note — open nit for closeout: docs/efcore.md:55 UsedTransaction row also covers Database.UseTransaction with queued entries (AuditTrailInterceptor.cs:248)
+- 2026-12-09T01:03:35Z worker_done — coord 2, sha 4d60593
+- 2026-12-09T01:03:35Z verify-minted — coord 2 round 1, task task_d4abba44e257
+- 2026-12-09T01:04:13Z verdict — coord 2 APPROVE
+- 2026-12-09T01:04:24Z note — requirements.md flipped to draft for G6 amendment revision
+- 2026-12-09T01:05:05Z gate — ask on task_6f208bda6f25 (status completed): requirements G6 amendment re-gate
+- 2026-12-09T01:05:20Z gate — requirements G6 amendment approve (foreman), incl. EF InternalsVisibleTo
+- 2026-12-09T04:27:41Z worker_done — coord 11, sha 404cd67, unscoped finding not triggered (ratio 0.82, 378 rows removed); V003 delta in noise; times noisy, load 18-28
+- 2026-12-09T04:27:41Z verify-minted — coord 11 round 1, task task_191501932f02
+- 2026-12-09T04:28:20Z verdict — coord 11 APPROVE
+- 2026-12-09T04:29:14Z worker_done — coord 14, sha 3abcf2e
+- 2026-12-09T04:29:14Z verify-minted — coord 14 round 1, task task_23b079ecb40b
+- 2026-12-09T04:30:33Z verdict — coord 14 APPROVE
+- 2026-12-09T04:30:33Z note — open nits for closeout: docs/reads.md:118 ScopedFirstPage NULL-branch cell 0 -> n/a; :111 'backward' PK scan only for NewestFirst; :98 drop 'not with the page size' (only 50 measured)
+- 2026-12-09T04:32:45Z worker_done — coord 15, sha 4fb0da7
+- 2026-12-09T04:32:45Z verify-minted — coord 15 round 1, task task_fb4053102fab
+- 2026-12-09T04:33:43Z verdict — coord 15 APPROVE
+- 2026-12-09T04:34:32Z note — verifier doc nits applied e6ec1e4 (efcore.md:55, reads.md x3, README runtime row)
+- 2026-12-09T04:36:20Z worker_done — coord 16, sha ccb01ab
+- 2026-12-09T04:36:20Z verify-minted — coord 16 round 1, task task_b94202d0313e
+- 2026-12-09T04:37:42Z verdict — coord 16 APPROVE
+- 2026-12-09T04:38:37Z closeout — all 16 coords approved; closeout fcb1de6
+- 2026-12-09T04:42:13Z note — closeout review: F1 V003 trigger bench covers update shape only (create unmeasured), F2 README read row overclaims, F3 WriteBenchmarks setup leaks schema; rework task_0468aec12143 adds Create shape and reruns write suite
+- 2026-12-09T08:19:38Z note — review rework done b44a3e2 c57fb74: Create shape measured, V003 trigger delta within noise for both shapes (one cell create 4KiB x10 +192.8us); README read row scoped; setup cleanup fixed
+- 2026-12-09T08:20:15Z note — re-review of 4de7c46..c57fb74 clean
+- 2026-12-09T08:20:56Z gate — ask gate_4b95ecd46017 on task_0ff4dfb4c27c (status completed): PR #9 verdict
+- 2026-12-09T08:25:45Z gate — PR #9 review-comments (Architect via foreman): BENCHMARKS.md history row must cite b44a3e2 not e9f55e3; only that cell
+- 2026-12-09T08:26:26Z gate — ask gate_aac1ae5bf307 on task_0ff4dfb4c27c (status completed): PR #9 updated (56b6a20), verdict

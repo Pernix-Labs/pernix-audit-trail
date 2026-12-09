@@ -11,12 +11,8 @@ internal static class ReaderSeed
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    // AuditDatabase creates partitions for the current UTC month onward.
-    public static DateTimeOffset MidMonth(int monthsAhead = 0)
-    {
-        var now = DateTimeOffset.UtcNow;
-        return new DateTimeOffset(now.Year, now.Month, 15, 12, 0, 0, TimeSpan.Zero).AddMonths(monthsAhead);
-    }
+    // AuditDatabase creates fixed partitions for TestClock months.
+    public static DateTimeOffset MidMonth(int monthsAhead = 0) => TestClock.MidMonth(monthsAhead);
 
     public static AuditEntry Entry(string subjectType, string subjectId, string tag, string? scope = null) =>
         new(new AuditSubject(subjectType, subjectId), "updated", new AuditActor("u1"), 1, scope: scope, description: tag);

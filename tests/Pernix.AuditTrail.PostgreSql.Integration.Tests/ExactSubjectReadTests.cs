@@ -17,7 +17,7 @@ public sealed class ExactSubjectReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task Returns_exactly_the_subject_rows_across_two_partitions_in_direction(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var written = await WriteEachAsync(db,
         [
             (ThisMonth.AddHours(2), Entry("order", "order-1", "a")),
@@ -47,7 +47,7 @@ public sealed class ExactSubjectReadTests(PostgreSqlFixture postgres)
     [MemberData(nameof(DirectionData))]
     public async Task One_page_holds_every_row_when_page_size_exceeds_the_count(AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var written = await WriteEachAsync(db,
         [
             (ThisMonth, Entry("order", "order-1", "a")),
@@ -70,7 +70,7 @@ public sealed class ExactSubjectReadTests(PostgreSqlFixture postgres)
     [InlineData("Straße")]
     public async Task Type_and_id_match_byte_wise(string id)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         string[] ids = ["straße", "strasse", "STRASSE", "Straße"];
         await WriteEachAsync(db, [.. ids.Select(i => (ThisMonth, Entry("order", i, i))), (ThisMonth, Entry("ORDER", id, "type-case"))]);
 
@@ -85,7 +85,7 @@ public sealed class ExactSubjectReadTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task Default_subject_throws_naming_subject()
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var reader = new PostgreSqlAuditTrailReader(db.Table);
         await using var connection = await db.OpenAsync();
 

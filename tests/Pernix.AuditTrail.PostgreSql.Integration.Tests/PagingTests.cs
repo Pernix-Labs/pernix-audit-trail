@@ -32,7 +32,7 @@ public sealed class PagingTests(PostgreSqlFixture postgres)
     [MemberData(nameof(ReadData))]
     public async Task Every_page_size_returns_every_row_once_in_order(string read, AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var expected = Ordered(await SeedAsync(db), direction);
         var reader = new PostgreSqlAuditTrailReader(db.Table);
         await using var connection = await db.OpenAsync();
@@ -57,7 +57,7 @@ public sealed class PagingTests(PostgreSqlFixture postgres)
     [MemberData(nameof(ReadData))]
     public async Task First_page_holding_exactly_page_size_rows_and_no_more_has_null_cursor(string read, AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var written = await SeedAsync(db);
         var reader = new PostgreSqlAuditTrailReader(db.Table);
         await using var connection = await db.OpenAsync();
@@ -72,7 +72,7 @@ public sealed class PagingTests(PostgreSqlFixture postgres)
     [MemberData(nameof(ReadData))]
     public async Task Batch_rows_sharing_created_at_page_by_id(string read, AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var before = await WriteAsync(db, ThisMonth.AddMinutes(-1), Match("before"));
         var batch = await WriteBatchAsync(db, ThisMonth, [.. Enumerable.Range(0, 5).Select(i => Match($"batch-{i}"))]);
         var after = await WriteAsync(db, ThisMonth.AddMinutes(1), Match("after"));
@@ -95,7 +95,7 @@ public sealed class PagingTests(PostgreSqlFixture postgres)
     [MemberData(nameof(ReadData))]
     public async Task Page_size_changed_mid_paging_continues_without_gap_or_duplicate(string read, AuditReadDirection direction)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         var expected = Ordered(await SeedAsync(db), direction);
         var reader = new PostgreSqlAuditTrailReader(db.Table);
         await using var connection = await db.OpenAsync();

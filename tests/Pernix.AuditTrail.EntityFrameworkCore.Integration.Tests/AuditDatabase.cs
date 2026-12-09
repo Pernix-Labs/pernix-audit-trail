@@ -1,9 +1,10 @@
+using System.Globalization;
 using Npgsql;
 using Pernix.AuditTrail.PostgreSql;
 
 namespace Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests;
 
-// A unique schema with the audit DDL applied through AuditTrailSchema, one month of partitions and the items table.
+// A unique schema with the audit DDL applied through AuditTrailSchema, fixed partitions for the TestClock base month and the next and the items table.
 // Connections default search_path to it. Each schema has its own pool. Dispose clears it to keep the suite under the
 // server max_connections.
 internal sealed class AuditDatabase : IDisposable
@@ -37,12 +38,21 @@ internal sealed class AuditDatabase : IDisposable
             await ExecuteAsync(connection, script.Sql);
         }
 
-        await ExecuteAsync(connection, $"SELECT {schema}.{table.Name}_create_partitions(1)");
+        // Same name and bound form as <prefix>_create_partitions, for TestClock months instead of DB now().
+        for (var month = 0; month <= 1; month++)
+        {
+            var start = TestClock.MonthStart(month);
+            var end = TestClock.MonthStart(month + 1);
+            await ExecuteAsync(
+                connection,
+                $"CREATE TABLE {schema}.{table.Name}_{start.ToString("yyyy_MM", CultureInfo.InvariantCulture)} PARTITION OF {table} FOR VALUES FROM ('{start:O}') TO ('{end:O}')");
+        }
+
         await ExecuteAsync(connection, $"CREATE TABLE {schema}.items (id serial PRIMARY KEY, name text NOT NULL UNIQUE)");
         return database;
     }
 
-    public PostgreSqlAuditTrailWriter Writer(TimeProvider? timeProvider = null) => new(AuditTable, timeProvider ?? TimeProvider.System);
+    public PostgreSqlAuditTrailWriter Writer(TimeProvider? timeProvider = null) => new(AuditTable, timeProvider ?? new FixedTimeProvider(TestClock.MidMonth()));
 
     public async Task<NpgsqlConnection> OpenAsync()
     {

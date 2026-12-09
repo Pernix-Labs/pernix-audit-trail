@@ -9,6 +9,8 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests/Pernix.AuditTrail.EntityFrameworkCore.Integration.Tests.csproj" />
+    <Project Path="tests/Pernix.AuditTrail.EntityFrameworkCore.Floor.Integration.Tests/Pernix.AuditTrail.EntityFrameworkCore.Floor.Integration.Tests.csproj" />
+    <Project Path="tests/Pernix.AuditTrail.PostgreSql.Floor.Integration.Tests/Pernix.AuditTrail.PostgreSql.Floor.Integration.Tests.csproj" />
     <Project Path="tests/Pernix.AuditTrail.PostgreSql.Integration.Tests/Pernix.AuditTrail.PostgreSql.Integration.Tests.csproj" />
     <Project Path="tests/Pernix.AuditTrail.Unit.Tests/Pernix.AuditTrail.Unit.Tests.csproj" />
   </Folder>

@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Pernix.AuditTrail.PostgreSql.Integration.Tests" />
+    <InternalsVisibleTo Include="Pernix.AuditTrail.PostgreSql.Floor.Integration.Tests" />
   </ItemGroup>
 
 </Project>

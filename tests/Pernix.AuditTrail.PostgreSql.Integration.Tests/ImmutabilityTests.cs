@@ -21,7 +21,7 @@ public sealed class ImmutabilityTests(PostgreSqlFixture postgres)
     {
         using var db = await AuditDatabase.CreateAsync(postgres, immutability: true);
         await using var connection = await db.OpenAsync();
-        var month = await CurrentUtcMonthAsync(connection);
+        var month = TestClock.MonthStart().UtcDateTime;
         await InsertAsync(db, connection, month);
 
         var target = onPartition ? Partition(db, month) : db.Table.ToString();
@@ -36,9 +36,9 @@ public sealed class ImmutabilityTests(PostgreSqlFixture postgres)
     [InlineData("TRUNCATE {0}")]
     public async Task Partitions_existing_before_install_are_protected(string statement)
     {
-        using var db = await AuditDatabase.CreateAsync(postgres, monthsAhead: 1);
+        using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: 1);
         await using var connection = await db.OpenAsync();
-        var month = await CurrentUtcMonthAsync(connection);
+        var month = TestClock.MonthStart().UtcDateTime;
         var adopter = $"{db.Schema}.adopter";
         await ExecuteAsync(
             connection,
@@ -61,7 +61,7 @@ public sealed class ImmutabilityTests(PostgreSqlFixture postgres)
     {
         using var db = await AuditDatabase.CreateAsync(postgres, immutability: true);
         await using var connection = await db.OpenAsync();
-        var month = await CurrentUtcMonthAsync(connection);
+        var month = TestClock.MonthStart().UtcDateTime;
 
         await InsertAsync(db, connection, month);
         await InsertAsync(db, connection, month.AddMonths(1));
@@ -74,7 +74,7 @@ public sealed class ImmutabilityTests(PostgreSqlFixture postgres)
     {
         using var db = await AuditDatabase.CreateAsync(postgres, immutability: true);
         await using var connection = await db.OpenAsync();
-        var month = await CurrentUtcMonthAsync(connection);
+        var month = TestClock.MonthStart().UtcDateTime;
         await InsertAsync(db, connection, month);
         await InsertAsync(db, connection, month.AddMonths(1));
         var partition = Partition(db, month);
@@ -106,9 +106,6 @@ public sealed class ImmutabilityTests(PostgreSqlFixture postgres)
 
     private static Task<long> CountAsync(AuditDatabase db, NpgsqlConnection connection) =>
         ScalarAsync<long>(connection, $"SELECT count(*) FROM {db.Table}");
-
-    private static Task<DateTime> CurrentUtcMonthAsync(NpgsqlConnection connection) =>
-        ScalarAsync<DateTime>(connection, "SELECT date_trunc('month', now() AT TIME ZONE 'UTC')");
 
     private static async Task<T> ScalarAsync<T>(NpgsqlConnection connection, string sql)
     {

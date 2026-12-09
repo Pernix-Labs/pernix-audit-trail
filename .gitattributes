@@ -1,0 +1,2 @@
+# Byte-exact SQL: CommittedScriptsTests compares committed scripts to embedded package scripts.
+*.sql text eol=lf
