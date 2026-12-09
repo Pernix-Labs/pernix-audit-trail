@@ -40,21 +40,23 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     {
         using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: null);
         await using var connection = await db.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync(TestContext.Current.CancellationToken);
         var month = await CurrentUtcMonthAsync(connection);
         await ExecuteAsync(
             connection,
             $"CREATE TABLE {db.Schema}.adopter PARTITION OF {db.Table} FOR VALUES FROM ('{month:yyyy-MM-dd}T00:00:00Z') TO ('{month.AddMonths(3):yyyy-MM-dd}T00:00:00Z')");
-        var adopter = await PartitionsAsync(db);
+        var adopter = await PartitionsAsync(db, connection);
 
         Assert.Equal(2, await HeadroomAsync(db, connection));
         Assert.Equal(1, await CreatePartitionsAsync(db, connection, 3));
 
-        var after = await PartitionsAsync(db);
+        var after = await PartitionsAsync(db, connection);
         Assert.Equal(adopter[0], after.Single(p => p.Name == "adopter"));
         Assert.Equal(
             new[] { "adopter", $"{db.Prefix}_{month.AddMonths(3):yyyy_MM}" }.Order(StringComparer.Ordinal),
             after.Select(p => p.Name).Order(StringComparer.Ordinal));
         Assert.Equal(3, await HeadroomAsync(db, connection));
+        await transaction.CommitAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -62,12 +64,14 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     {
         using var db = await AuditDatabase.CreateAsync(postgres, fixedMonths: null);
         await using var connection = await db.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync(TestContext.Current.CancellationToken);
         var month = await CurrentUtcMonthAsync(connection);
         await ExecuteAsync(
             connection,
             $"CREATE TABLE {db.Schema}.adopter PARTITION OF {db.Table} FOR VALUES FROM ('{month.AddMonths(1):yyyy-MM-dd}T00:00:00Z') TO ('infinity')");
 
         Assert.Equal(1200, await HeadroomAsync(db, connection));
+        await transaction.CommitAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -156,6 +160,7 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     private static Task<int> HeadroomAsync(AuditDatabase db, NpgsqlConnection connection) =>
         ScalarAsync<int>(connection, $"SELECT {db.Object("partition_headroom")}()");
 
+    // Callers run in one transaction, so this month matches every later statement's now().
     private static Task<DateTime> CurrentUtcMonthAsync(NpgsqlConnection connection) =>
         ScalarAsync<DateTime>(connection, "SELECT date_trunc('month', now() AT TIME ZONE 'UTC')");
 
@@ -175,6 +180,11 @@ public sealed class PartitionFunctionTests(PostgreSqlFixture postgres)
     {
         await using var connection = await db.OpenAsync();
         await ExecuteAsync(connection, "SET TimeZone = 'UTC'");
+        return await PartitionsAsync(db, connection);
+    }
+
+    private static async Task<List<(long Oid, string Name, string Bound)>> PartitionsAsync(AuditDatabase db, NpgsqlConnection connection)
+    {
         await using var command = new NpgsqlCommand(
             $"""
             SELECT c.oid::bigint, c.relname::text, pg_get_expr(c.relpartbound, c.oid)
