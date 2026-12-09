@@ -166,5 +166,5 @@ One `--filter '*'` run took 57–78 minutes here at `e9f55e3`: write about 30 mi
 
 | Date | Commit | Machine | Runs | Note |
 |---|---|---|---|---|
-| 2026-12-09 | `e9f55e3` | Apple M6, 12 cores, 32 GB, macOS 27.2.1, `postgres:17.11` | 3 + `plans` | Baseline. No unscoped finding. Trigger delta within noise. Machine under load. |
+| 2026-12-09 | `b44a3e2` | Apple M6, 12 cores, 32 GB, macOS 27.2.1, `postgres:17.11` | 3 + `plans` | Baseline. No unscoped finding. Trigger delta within noise. Machine under load. |
 | 2026-12-09 | `b44a3e2` | Apple M6, 12 cores, 32 GB, macOS 27.2.1, `postgres:17.11` | 3, write suite only | Create entry shape added. Trigger delta within noise for update and create. Machine under load. |
