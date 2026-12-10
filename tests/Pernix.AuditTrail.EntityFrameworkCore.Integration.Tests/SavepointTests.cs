@@ -156,6 +156,33 @@ public sealed class SavepointTests(PostgreSqlFixture postgres)
         Assert.Equal(["e1"], await db.AuditActionsAsync());
     }
 
+    // ADR 0001, Amendment 2026-12-10: B stays live after its rollback, so rollback to A truncates to B and keeps e1.
+    [Fact]
+    public async Task Rollback_to_outer_after_rollback_to_inner_keeps_entries_between_the_savepoints()
+    {
+        using var db = await AuditDatabase.CreateAsync(postgres);
+
+        await using (var context = CreateContext(db, db.Writer()))
+        {
+            await using var transaction = await context.Database.BeginTransactionAsync(Ct);
+            await transaction.CreateSavepointAsync("a", Ct);
+            await EnqueueAndSaveAsync(context, "e1");
+            await transaction.CreateSavepointAsync("b", Ct);
+            await EnqueueAndSaveAsync(context, "e2");
+
+            await transaction.RollbackToSavepointAsync("b", Ct);
+            Assert.Equal(["e1"], Actions(context));
+
+            await transaction.RollbackToSavepointAsync("a", Ct);
+            Assert.Equal(["e1"], Actions(context));
+
+            await transaction.CommitAsync(Ct);
+        }
+
+        Assert.Empty(await db.ItemNamesAsync());
+        Assert.Equal(["e1"], await db.AuditActionsAsync());
+    }
+
     private static async Task EnqueueAndSaveAsync(ItemsDbContext context, string name)
     {
         context.EnqueueAudit(Entry(name));

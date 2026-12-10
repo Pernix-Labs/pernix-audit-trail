@@ -39,10 +39,11 @@ public static class AuditTrailDbContextExtensions
     /// <c>Rollback[Async]</c> through EF clears the queue. Disposing an uncommitted transaction raises no EF event: its
     /// entries are discarded with Warning <c>AuditEntriesDiscarded</c> at the next use of the context (enqueue,
     /// <c>SaveChanges</c>, begin or use of a transaction) or at context dispose or reset, and are never written. A rollback
-    /// to a savepoint drops entries enqueued after the most recent live savepoint. Savepoint events carry no name, so
-    /// savepoints are matched last in, first out: rolling back to or releasing an older named savepoint keeps later
-    /// entries (an extra row, never a lost one). Entries dropped without a commit (context disposed or returned to the
-    /// pool, transaction ended outside EF) are logged as Warning <c>AuditEntriesDiscarded</c> with count and context type.
+    /// to a savepoint drops entries enqueued after the most recent live savepoint. Savepoint events carry no name and a
+    /// rolled-back savepoint stays live, so truncation is exact only when no entries are enqueued between two savepoints
+    /// that are both live at the outer rollback. Otherwise later entries are kept (an extra row, never a lost one). See
+    /// ADR 0001, Amendment 2026-12-10. Entries dropped without a commit (context disposed or returned to the pool,
+    /// transaction ended outside EF) are logged as Warning <c>AuditEntriesDiscarded</c> with count and context type.
     /// </para>
     /// <para>
     /// A commit no EF interceptor sees (<c>GetDbTransaction().Commit()</c>, raw SQL <c>COMMIT</c>) commits the business
