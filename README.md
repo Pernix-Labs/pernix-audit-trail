@@ -10,6 +10,7 @@ Audit Trail is an intent-level, append-only history of aggregates for .NET and P
 
 The audit row is inserted on the business transaction and commits with it or not at all:
 
+<!-- snippet: readme-append -->
 ```csharp
 await using var connection = await dataSource.OpenConnectionAsync(ct);
 await using var transaction = await connection.BeginTransactionAsync(ct);
@@ -106,6 +107,7 @@ The examples use table `audit.audit_trail`, the default name prefix (`audit_trai
 
 ### 1. Create the audit table
 
+<!-- snippet: readme-create-table -->
 ```csharp
 var table = AuditTable.Parse("audit.audit_trail");
 var builder = DeployChanges.To.PostgresqlDatabase(connectionString);
@@ -128,6 +130,7 @@ An insert for a month without a partition fails and rolls back the business writ
 
 ### 2. Grant privileges
 
+<!-- snippet: readme-grant-privileges -->
 ```csharp
 var runAlways = new SqlScriptOptions { ScriptType = ScriptType.RunAlways };
 builder.WithScript("audit.audit_trail/privileges", AuditTrailSchema.PrivilegesScript(table, "audit_app"), runAlways);
@@ -137,6 +140,7 @@ The app role gets INSERT and SELECT on the table, plus `USAGE` on its schema and
 
 ### 3. Register
 
+<!-- snippet: readme-register -->
 ```csharp
 services.AddPostgreSqlAuditTrailWriter("audit.audit_trail");
 services.AddPostgreSqlAuditTrailReader("audit.audit_trail");
@@ -150,6 +154,7 @@ Each call registers a singleton (`IAuditTrailWriter`, `IAuditTrailReader`). The 
 
 **EF Core.**
 
+<!-- snippet: readme-register-queue -->
 ```csharp
 services.AddDbContext<AppDb>((sp, options) => options
     .UseNpgsql(connectionString)
@@ -157,6 +162,7 @@ services.AddDbContext<AppDb>((sp, options) => options
 services.AddAuditTrailQueue<AppDb>();
 ```
 
+<!-- snippet: readme-enqueue -->
 ```csharp
 await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
@@ -171,6 +177,7 @@ At `CommitAsync` the interceptor writes the queued entries inside the transactio
 
 ### 5. Read a page
 
+<!-- snippet: readme-read-page -->
 ```csharp
 var window = new AuditTimeWindow(
     new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero),

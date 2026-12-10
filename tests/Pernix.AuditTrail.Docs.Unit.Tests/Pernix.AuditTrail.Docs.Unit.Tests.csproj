@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Compiles every C# example of README.md and docs/*.md against the net8.0 package assets. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Pernix.AuditTrail.Docs.Unit.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="dbup-postgresql" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Pernix.OutboxRelay.Client.EntityFrameworkCore" />
+    <PackageReference Include="Pernix.OutboxRelay.Client.PostgreSql" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pernix.AuditTrail\Pernix.AuditTrail.csproj" />
+    <ProjectReference Include="..\..\src\Pernix.AuditTrail.EntityFrameworkCore\Pernix.AuditTrail.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\Pernix.AuditTrail.PostgreSql\Pernix.AuditTrail.PostgreSql.csproj" />
+  </ItemGroup>
+
+</Project>

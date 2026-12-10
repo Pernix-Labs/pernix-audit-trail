@@ -21,6 +21,7 @@ The EF package has no Npgsql dependency and stays provider-neutral. Npgsql `8.0.
 
 ## Register the queue
 
+<!-- snippet: efcore-register -->
 ```csharp
 services.AddPostgreSqlAuditTrailWriter("audit.audit_trail");
 services.AddDbContext<AppDb>((sp, options) => options
@@ -33,6 +34,7 @@ services.AddAuditTrailQueue<AppDb>();
 
 ## Queue contract
 
+<!-- snippet: efcore-queue-contract -->
 ```csharp
 await using var transaction = await db.Database.BeginTransactionAsync(ct);
 

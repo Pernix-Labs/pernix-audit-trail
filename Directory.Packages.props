@@ -19,6 +19,12 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Docs snippets: tools and packages the guide examples use. -->
+    <PackageVersion Include="dbup-postgresql" Version="7.0.1" />
+    <PackageVersion Include="Pernix.OutboxRelay.Client.EntityFrameworkCore" Version="1.0.0" />
+    <PackageVersion Include="Pernix.OutboxRelay.Client.PostgreSql" Version="1.0.0" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Benchmarks -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
   </ItemGroup>
