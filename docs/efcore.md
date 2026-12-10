@@ -78,6 +78,6 @@ For a transaction you complete outside EF, write with `writer.AppendAsync(dbCont
 
 ## Savepoints
 
-EF savepoint events carry no name, so the queue keeps a last-in-first-out stack of queue lengths. A rollback to a savepoint drops the entries enqueued after the most recent live savepoint. This is exact for EF's own savepoints and for nested savepoints rolled back in order.
+EF savepoint events carry no name, so the queue keeps a last-in-first-out stack of queue lengths. A rollback to a savepoint drops the entries enqueued after the most recent live savepoint. A rollback keeps the savepoint on the stack, because a repeated rollback to the same savepoint is valid SQL.
 
-Rolling back to an older named savepoint, or releasing one, keeps the entries enqueued after it. The queue then writes extra rows for rolled-back work, but never loses a row.
+Truncation is exact only when no entries are queued between two savepoints that are both still live when the outer rollback happens. Example: create savepoint A, enqueue e1, create B, enqueue e2, roll back to B (e2 dropped), then roll back to A. B is still on the stack, so the queue truncates to B's length and keeps e1. Rolling back to an older named savepoint, or releasing one, also keeps the entries enqueued after it. The queue then writes extra rows for rolled-back work, but never loses a row. See `pernix-architecture` ADR 0001, "Amendment (2026-12-10): precise savepoint limit".
