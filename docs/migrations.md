@@ -27,6 +27,7 @@ Two audit tables in one schema need two name prefixes, and their scripts need di
 
 One migration per script. `migrationBuilder.Sql(script.Sql)` runs the rendered text. Look scripts up by `Version`, so each migration keeps running the same script when a later package version adds more.
 
+<!-- snippet: migrations-ef-core -->
 ```csharp
 internal static class AuditDdl
 {
@@ -68,6 +69,7 @@ The migration renders the scripts of the package version installed when the migr
 
 Add the scripts with `WithScript`, in step order. DbUp journals by script name, so the table text in the name keeps a second audit table apart.
 
+<!-- snippet: migrations-dbup -->
 ```csharp
 var table = AuditTable.Parse("audit.audit_trail");
 var builder = DeployChanges.To.PostgresqlDatabase(connectionString);
@@ -108,6 +110,7 @@ DbUp orders scripts by name, not by the order they were added. The names above s
 
 Flyway reads the version from the file name, and both versioned sequences start at `V001`. Commit each versioned script under your project's next free Flyway version, and each privileges script as a repeatable migration. Map each script to its file name:
 
+<!-- snippet: migrations-flyway-files -->
 ```csharp
 internal static class AuditFlywayFiles
 {
@@ -150,6 +153,7 @@ internal static class AuditFlywayFiles
 
 Render the files into your Flyway location once and commit them. Write UTF-8 bytes, so no byte order mark is added:
 
+<!-- snippet: migrations-flyway-render -->
 ```csharp
 foreach (var (fileName, sql) in AuditFlywayFiles.Render(AuditTable.Parse("audit.audit_trail")))
 {
@@ -165,6 +169,7 @@ The scripts contain no `${…}` text, so Flyway placeholder replacement leaves t
 
 ADR 0001 point 5 (`pernix-architecture`): committed script files must equal the package scripts. Keep a unit test that fails when they differ, byte for byte. It also fails with `KeyNotFoundException` when a package version ships a script with no file name in the map.
 
+<!-- snippet: migrations-committed-files-test -->
 ```csharp
 using System.Text;
 using Pernix.AuditTrail.PostgreSql;

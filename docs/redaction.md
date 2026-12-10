@@ -17,6 +17,7 @@ Redaction ships in mandatory script `V003` of `AuditTrailSchema.Scripts` and, fo
 
 With immutability `V001` installed and `V002` missing, `<prefix>_redact` fails with SQLSTATE `23001` and changes nothing.
 
+<!-- snippet: redaction-scripts -->
 ```csharp
 var table = AuditTable.Parse("audit.audit_trail");
 
@@ -94,6 +95,7 @@ Argument errors raise SQLSTATE `22023` and change nothing: a required argument N
 
 The record row routes by its `created_at`. If no partition covers it, the call raises and changes nothing. See [Partitions](partitions.md).
 
+<!-- snippet: redaction-call -->
 ```csharp
 await using var transaction = await connection.BeginTransactionAsync(ct);
 await using var command = new NpgsqlCommand(
@@ -147,6 +149,7 @@ Read redacted history in one of these ways:
 - The diff, through `AuditRecord.Changes()`.
 - Typed reads into tolerant types whose personal members are strings, or that accept a string in place of an object or number.
 
+<!-- snippet: redaction-read-raw -->
 ```csharp
 foreach (var record in page.Records)
 {
@@ -162,6 +165,7 @@ foreach (var record in page.Records)
 
 One call covers one subject. To erase a person, find every subject that holds their data through `IAuditTrailReader` and call `<prefix>_redact` once per subject. The reads need `SELECT`, which the caller role lacks, so run them on an app-role connection. Run the redact calls on a caller-role connection. The redact calls may share one transaction on that connection, so they commit or roll back together. The reads are not part of it.
 
+<!-- snippet: redaction-erase-person -->
 ```csharp
 var reader = new PostgreSqlAuditTrailReader(AuditTable.Parse("audit.audit_trail"));
 var window = new AuditTimeWindow(retentionStart, retentionEnd);

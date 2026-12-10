@@ -13,6 +13,7 @@ This is a composition in your code, not a feature of either block. Neither packa
 
 The relay itself runs as its own service and forwards outbox rows to your broker, from which the SIEM consumes. Its setup, outbox table and grants are documented in the relay repository.
 
+<!-- snippet: siem-register -->
 ```csharp
 services.AddPostgreSqlAuditTrailWriter("audit.audit_trail");
 services.AddPostgreSqlOutboxPublisher("audit.outbox");
@@ -24,6 +25,7 @@ The app role needs the grants of both blocks: `AuditTrailSchema.PrivilegesScript
 
 Begin the transaction, make the business writes, append the audit entry, publish the message, commit. Both calls insert on the transaction's connection, and neither commits, rolls back or disposes it.
 
+<!-- snippet: siem-ado -->
 ```csharp
 await using var connection = await dataSource.OpenConnectionAsync(ct);
 await using var transaction = await connection.BeginTransactionAsync(ct);
@@ -55,6 +57,7 @@ Publish after the business writes and the audit append, so the message is the tr
 
 With a transaction the context began, use the `DbContext` overloads of both blocks before `CommitAsync`:
 
+<!-- snippet: siem-efcore -->
 ```csharp
 await using var transaction = await db.Database.BeginTransactionAsync(ct);
 

@@ -28,6 +28,7 @@ No method performs authorization. The caller decides which subjects, types and s
 
 Both parse `table` with `AuditTable.Parse` at registration and add no `TimeProvider`. Without DI, construct the reader directly:
 
+<!-- snippet: reads-construct -->
 ```csharp
 var reader = new PostgreSqlAuditTrailReader(AuditTable.Parse("audit.audit_trail"));
 ```
@@ -45,6 +46,7 @@ var reader = new PostgreSqlAuditTrailReader(AuditTable.Parse("audit.audit_trail"
 
 Reads use keyset paging on `(created_at, id)`. There is no offset, no page number and no count. The reader fetches at most page size + 1 rows: when the extra row exists, `AuditPage.NextCursor` holds the cursor for the next page, else it is `null`. A last page with exactly page size rows returns a `null` cursor.
 
+<!-- snippet: reads-paging -->
 ```csharp
 var window = new AuditTimeWindow(
     new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero),
